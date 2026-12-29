@@ -17,6 +17,7 @@ const en = {
   app1: 'On a real TV, {a} opens here.', app2: 'Home on the remote always comes back to {h}.',
   scanWifi: 'Point your phone’s camera here to join', scanLink: 'Point your phone’s camera here to open it',
   birthday: 'Happy birthday,', celebration: 'Congratulations,', wake: 'Press any key', muted: 'Sound off', unmuted: 'Sound on',
+  noLine: 'We couldn’t reach reception', noLineSub: 'Please call, or try again in a minute.',
 };
 export type Key = keyof typeof en;
 const es: typeof en = {
@@ -32,6 +33,7 @@ const es: typeof en = {
   app1: 'En una TV real, {a} se abre aquí.', app2: 'El botón Inicio siempre vuelve a {h}.',
   scanWifi: 'Apunta con la cámara del móvil para conectarte', scanLink: 'Apunta con la cámara del móvil para abrirlo',
   birthday: 'Feliz cumpleaños,', celebration: 'Enhorabuena,', wake: 'Pulsa cualquier tecla', muted: 'Sin sonido', unmuted: 'Con sonido',
+  noLine: 'No pudimos avisar a recepción', noLineSub: 'Llama o inténtalo en un minuto.',
 };
 const pt: typeof en = {
   morning: 'Bom dia,', afternoon: 'Boa tarde,', evening: 'Boa noite,',
@@ -46,6 +48,7 @@ const pt: typeof en = {
   app1: 'Em uma TV real, {a} abre aqui.', app2: 'O botão Início sempre volta para {h}.',
   scanWifi: 'Aponte a câmera do celular para conectar', scanLink: 'Aponte a câmera do celular para abrir',
   birthday: 'Feliz aniversário,', celebration: 'Parabéns,', wake: 'Aperte qualquer tecla', muted: 'Som desligado', unmuted: 'Som ligado',
+  noLine: 'Não conseguimos avisar a recepção', noLineSub: 'Ligue ou tente de novo em um minuto.',
 };
 const DICT = { en, es, pt };
 export const say = (l: Lang, k: Key, v: Record<string, string> = {}) => DICT[l][k].replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');

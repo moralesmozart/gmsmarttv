@@ -34,7 +34,7 @@ function Backup() {
       if (x.app !== 'hotel-tv' || !validContent(x.content)) throw 0;
       for (const [k, v] of Object.entries(x.photos || {})) if (/^photo:[\w-]+$/.test(k) && /^data:image\/(jpeg|png);base64,/.test(String(v))) await savePhoto(String(v), k.slice(6));
       const mine = store.content.rooms; // the guests who are here now stay
-      store.replace({ ...x.content, rooms: Object.fromEntries(Object.entries(mine).map(([k, r]) => [k, { ...x.content.rooms[k], guest: r.guest, message: r.message, until: r.until, occasion: r.occasion }])) } as Content);
+      store.replace({ ...x.content, rooms: Object.fromEntries(Object.entries(mine).map(([k, r]) => [k, store.connected ? r : { ...r, ...x.content.rooms[k], guest: r.guest, message: r.message, until: r.until, occasion: r.occasion }])) } as Content);
       store.say('Loaded. Check the preview, then publish.');
     } catch { store.say('That isn’t a setup file from this app.'); }
   };

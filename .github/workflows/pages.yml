@@ -19,10 +19,24 @@ jobs:
       - run: npm run e2e
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist }
+  server:
+    # A real server, started here, to check that hotels can't reach each other's data and that the whole journey works.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx --yes supabase@3.8.0 init --yes
+      - run: npx --yes supabase@3.8.0 start -x studio,imgproxy,edge-runtime,logflare,vector,storage-api,postgres-meta,supavisor,mailpit
+      - run: echo "SERVER_KEY=$(npx --yes supabase@3.8.0 status -o json | jq -r .PUBLISHABLE_KEY)" >> "$GITHUB_ENV"
+      - run: npm run test:server
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e:server
   publish:
     # Only the main version of the project goes online.
     if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
-    needs: build
+    needs: [build, server]
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: '${{ steps.go.outputs.page_url }}' }

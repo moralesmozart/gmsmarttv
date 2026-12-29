@@ -1,4 +1,7 @@
-// The hotel's own pictures. They live in this browser (IndexedDB) until there is a server to keep them.
+// The hotel's own pictures. This browser keeps a copy (IndexedDB). A real hotel also keeps them on its server.
+/** Where pictures come from when this browser doesn't have them yet. */
+let source: { get(id: string): Promise<string | null>; put?(id: string, data: string): Promise<void> } | null = null;
+export const setSource = (s: typeof source) => { source = s; };
 const cache = new Map<string, string>();
 const listeners = new Set<() => void>();
 export const onMedia = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
@@ -21,15 +24,20 @@ export function photoUrl(v: string): string {
   if (!loading.has(id)) {
     loading.add(id);
     db().then(d => wait(d.transaction('photos').objectStore('photos').get(id))).then(x => {
-      if (x) { cache.set(id, x as string); listeners.forEach(f => f()); } else setTimeout(() => loading.delete(id), 1500);
+      if (x) { cache.set(id, x as string); listeners.forEach(f => f()); return; }
+      if (!source) { setTimeout(() => loading.delete(id), 1500); return; }
+      return source.get(id).then(y => { if (y) return keep(id, y); setTimeout(() => loading.delete(id), 60000); }, () => { setTimeout(() => { loading.delete(id); listeners.forEach(f => f()); }, 20000); });
     }).catch(() => {});
   }
   return '';
 }
+const write = async (id: string, data: string) => { await wait((await db()).transaction('photos', 'readwrite').objectStore('photos').put(data, id)); };
+/** With a server, the picture is still usable when this browser won't store it. */
+async function keep(id: string, data: string) { await write(id, data).catch(() => {}); cache.set(id, data); listeners.forEach(f => f()); }
+/** Forgets every picture, when a TV leaves its hotel. */
+export async function forgetPhotos() { cache.clear(); loading.clear(); await wait((await db()).transaction('photos', 'readwrite').objectStore('photos').clear()).catch(() => {}); }
 export async function savePhoto(data: string, id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)) {
-  const store = (await db()).transaction('photos', 'readwrite').objectStore('photos');
-  await wait(store.put(data, id));
-  cache.set(id, data); listeners.forEach(f => f());
+  if (source?.put) { await source.put(id, data); await keep(id, data); } else { await write(id, data); cache.set(id, data); listeners.forEach(f => f()); }
   return 'photo:' + id;
 }
 export async function readPhoto(v: string): Promise<string | undefined> {

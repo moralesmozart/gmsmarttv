@@ -23,8 +23,7 @@ export function Admin() {
   const up = (p: Partial<typeof memory>) => set(u => Object.assign(memory, { ...u, ...p }) && { ...memory });
   const { tab, sel, lang, show, at } = ui, pid = c.pages.some(p => p.id === ui.pid) ? ui.pid : c.pages[0]?.id || '';
   const waiting = s.desk.requests.filter(r => r.state === 'sent').length;
-  const nav = useRef<HTMLElement>(null);
-  const setTab = (t: Tab) => { up({ tab: t, show: t === 'pages' && pid ? { page: pid, k: 0 } : { i: 0 } }); if (scrollY > 0 && innerWidth <= 980) nav.current?.scrollIntoView({ block: 'start' }); };
+  const setTab = (t: Tab) => { up({ tab: t, show: t === 'pages' && pid ? { page: pid, k: 0 } : { i: 0 } }); if (innerWidth <= 980) scrollTo(0, 0); };
   // A soft bell at the front desk when a guest asks for something.
   const had = useRef(waiting);
   useEffect(() => { if (waiting > had.current) audio.cue('message', { ...c.sound, on: true }); had.current = waiting; }, [waiting]);
@@ -38,19 +37,19 @@ export function Admin() {
   // The preview speaks the language being written.
   const pv = { ...s.tvs[sel], prefs: { lang: tab === 'welcome' || tab === 'pages' ? lang : c.rooms[sel].lang } };
   const props = { c, lang, setLang: (l: Lang) => up({ lang: l }), setShow: (x: Show) => up({ show: x }) };
-  return <main class="admin">
-    <div class="see"><div class="seein">
+  return <main class={'admin on-' + tab}>
+    <div class="see"><div class="seein"><div class="pvbox">
       <div class="shead2"><h1>{show.page ? 'Page preview' : 'Welcome screen'}</h1><div class="chips sm" role="group" aria-label="Preview room">{ROOMS.map(n => <button type="button" key={n} class={n === sel ? 'on' : ''} aria-pressed={n === sel} onClick={() => up({ sel: n })}>{c.rooms[n].label || 'Room ' + n}</button>)}</div></div>
       <div class="frame"><TV mode="preview" content={c} n={sel} tv={pv} at={at} show={show} onEdit={onEdit} /></div>
       <DayBar id="pvtime" at={at} onAt={m => up({ at: m })} />
       <p class="tip">Click anything on the preview to edit it. Slide the time to see the TV change through the day.</p>
-      <h2 class="wallh">On the TVs now</h2>
+      </div><div class="wallbox"><h2 class="wallh">On the TVs now</h2>
       <div class="wall">{ROOMS.map(n => { const tv = s.tvs[n], [k, t] = statusOf(tv); return <div class="mini" key={n}>
         <a href={'#room-' + n} class="frame" aria-label={'Open ' + s.live.rooms[n].label}><TV mode="still" content={s.live} n={n} tv={tv} /></a>
         <div><b>{s.live.rooms[n].label}</b><span class={'st ' + k}>{t}</span></div>
-        {tv.paired ? null : <button type="button" class="btn main" onClick={() => store.open({ kind: 'pair', n })}>Set up</button>}</div>; })}</div>
+        {tv.paired ? null : <button type="button" class="btn main" onClick={() => store.open({ kind: 'pair', n })}>Set up</button>}</div>; })}</div></div>
     </div></div>
-    <div class="edit"><nav class="tabs" aria-label="Admin sections" ref={nav}>{TABS.map(([k, t]) => <button type="button" key={k} class={k === tab ? 'on' : ''} aria-current={k === tab ? 'page' : undefined} onClick={e => { setTab(k); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }); }}>{t}{k === 'desk' && waiting ? <b class="count" key={waiting}>{waiting}</b> : null}</button>)}</nav>
+    <div class="edit"><nav class="tabs" aria-label="Admin sections">{TABS.map(([k, t]) => <button type="button" key={k} class={k === tab ? 'on' : ''} aria-current={k === tab ? 'page' : undefined} onClick={e => { setTab(k); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }); }}>{t}{k === 'desk' && waiting ? <b class="count" key={waiting}>{waiting}</b> : null}</button>)}</nav>
       <div class="pane" key={tab}>
         {tab === 'welcome' ? <Welcome {...props} /> : tab === 'mood' ? <Atmosphere c={c} /> : tab === 'pages' ? <Pages {...props} pid={pid} setPid={p => up({ pid: p })} />
           : tab === 'rooms' ? <Rooms c={c} sel={sel} setSel={n => up({ sel: n, show: { i: 0 } })} /> : <Desk />}</div>

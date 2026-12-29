@@ -7,7 +7,7 @@ A small Android app that opens the hotel's screen (`#tv`) on a Google TV or Andr
 - The hotel's screen opens when the box starts, and Home always comes back to it.
 - Guests can open only the apps listed in `Apps.java`, such as Netflix and YouTube. The name in Admin has to match one of them.
 - When a guest checks out, the box erases what those apps kept, so the next guest doesn't find their account.
-- The settings, the app store and the maker's own launcher are out of reach.
+- The settings, the app store and Google TV's own home are out of reach. Google TV's home is hidden until the team unlocks the box.
 
 It can't stop a guest from changing the input of the TV, or unplugging the box.
 

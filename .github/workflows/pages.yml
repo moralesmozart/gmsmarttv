@@ -33,6 +33,9 @@ jobs:
       - run: npm run test:server
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e:server
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with: { name: what-the-screens-showed, path: test-results }
   publish:
     # Only the main version of the project goes online.
     if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch

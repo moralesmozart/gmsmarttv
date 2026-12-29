@@ -18,7 +18,8 @@ async function newHotel(p: Page, hotel: string) {
   await expect(p.locator('.preview .brand')).toContainText(hotel);
 }
 const tab = (p: Page, name: string) => p.locator('.tabs').getByRole('button', { name }).click();
-const publish = async (p: Page) => { await p.getByRole('button', { name: 'Publish', exact: true }).click(); await expect(p.locator('.toast.in')).toContainText('Published'); };
+/** The bar leaves only when the server has saved everything. The short message on top can come and go while a busy test computer isn't looking. */
+const publish = async (p: Page) => { await p.getByRole('button', { name: 'Publish', exact: true }).click(); await expect(p.locator('.pub')).toHaveCount(0, { timeout: 10000 }); };
 async function pair(admin: Page, tv: Page, n = 1) {
   await tv.goto('#tv'); await expect(stage(tv)).toHaveClass(/open/); /* lit up, so the remote works */ await key(tv, 'Enter'); await expect(tv.locator('.code b').first()).not.toHaveText('·'); const code = (await tv.locator('.code b').allTextContents()).join('');
   await tab(admin, 'Rooms'); if (n === 1) await admin.getByRole('button', { name: 'Set up this TV' }).click();
@@ -38,7 +39,7 @@ test('a change on a phone reaches the TV on another device, and check-out erases
   await expect(tv.locator('.real .name h2')).toHaveAttribute('aria-label', 'Ana Lima', { timeout: 5000 });
   // a request goes the other way
   await key(tv, 'ArrowRight', 'ArrowRight', 'Enter', 'Enter'); await tab(phone, 'Front desk'); await expect(phone.locator('.req')).toContainText('Fresh towels', { timeout: 5000 }); await expect(phone.locator('.req')).toContainText('Ana Lima');
-  await phone.getByRole('button', { name: 'On its way' }).click(); await expect(tv.locator('.real .locked')).toContainText('On its way', { timeout: 5000 });
+  await phone.getByRole('button', { name: 'On its way' }).click(); await expect(tv.locator('.real .row.on .mark')).toHaveClass(/accepted/, { timeout: 5000 });
   await phone.locator('#notetext').fill('Your taxi is here.'); await phone.getByRole('button', { name: 'Send now' }).click(); await expect(tv.locator('.real .note')).toContainText('Your taxi is here.', { timeout: 5000 }); await key(tv, 'Enter'); await expect(phone.getByText(/^Read /)).toBeVisible({ timeout: 5000 });
   // the TV's own storage never holds the guest
   expect(await tv.evaluate(() => JSON.stringify(localStorage))).not.toContain('Ana');

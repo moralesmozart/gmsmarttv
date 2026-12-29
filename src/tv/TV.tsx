@@ -12,6 +12,7 @@ import { Icon } from '../ui/Icon';
 import { QrCode } from '../ui/Qr';
 import { accentVars } from './accent';
 import { Backdrop } from './Backdrop';
+import { box as device } from './box';
 import { remote, type RemoteKey } from './remote';
 import './tv.css';
 
@@ -218,7 +219,11 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
       if (key === 'down') { if (k < page.items.length - 1) { cue('move', k + 1); setV({ ...st, k: k + 1 }); } else bump(0, 10); }
       if (key === 'back' || key === 'left') { cue('back'); setV({ ...st, s: 'home' }); }
       if (key === 'ok' && item) {
-        if (page.kind === 'apps') { beat(); cue('open', k); setV({ ...st, s: 'app' }); }
+        if (page.kind === 'apps') {
+          const app = tr(item.title, 'en'), tvApp = device();
+          if (tvApp && !tvApp.open(app)) { cue('lock'); return tell('info', s('noApp', { a: tr(item.title, L) }), s('noAppSub')); }
+          beat(); cue('open', k); if (!tvApp) setV({ ...st, s: 'app' }); // outside the Android app, a picture of what would open
+        }
         else if (page.kind === 'requests') {
           if (req?.state === 'accepted') return bump(8, 0);
           beat();

@@ -84,6 +84,7 @@ public class MainActivity extends Activity implements Staff.Host {
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) // only our own site ever loads, see ours()
     private void startWeb() {
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG); // the tests ask the page questions
         web = new WebView(this); web.setBackgroundColor(Color.rgb(29, 28, 66)); web.setDefaultFocusHighlightEnabled(false);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setTextZoom(100); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setUseWideViewPort(true);
         web.addJavascriptInterface(new Bridge(), "GMTV");

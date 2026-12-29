@@ -1,5 +1,6 @@
 package com.gmsmarthotel.tv;
 
+import android.annotation.SuppressLint;
 import android.app.Application;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -8,6 +9,7 @@ import android.content.IntentFilter;
 import android.os.Build;
 
 public class App extends Application {
+    @SuppressLint("UnspecifiedRegisterReceiverFlag") // the flag exists only from Android 13, where it is used
     @Override public void onCreate() {
         super.onCreate();
         // Switched off while watching Netflix: the next person to turn it on sees the welcome screen.

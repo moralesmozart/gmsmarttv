@@ -18,6 +18,9 @@ final class Lock {
     // Guests can't reach either, because the lock keeps them out of the settings.
     private static final String[] RULES = { UserManager.DISALLOW_SAFE_BOOT, UserManager.DISALLOW_ADD_USER, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, UserManager.DISALLOW_MODIFY_ACCOUNTS };
 
+    // Hidden while locked. Otherwise Google TV shows its own home for some seconds after a power cut, before Android lets this app start.
+    private static final String[] LAUNCHERS = { "com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher" };
+
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("tv", Context.MODE_PRIVATE); }
     static ComponentName admin(Context c) { return new ComponentName(c, Admin.class); }
     private static DevicePolicyManager dpm(Context c) { return c.getSystemService(DevicePolicyManager.class); }
@@ -35,10 +38,12 @@ final class Lock {
         IntentFilter f = new IntentFilter(Intent.ACTION_MAIN); f.addCategory(Intent.CATEGORY_HOME); f.addCategory(Intent.CATEGORY_DEFAULT);
         d.addPersistentPreferredActivity(a, f, new ComponentName(c, MainActivity.class));
         for (String r : RULES) d.addUserRestriction(a, r);
+        for (String p : LAUNCHERS) d.setApplicationHidden(a, p, true);
     }
     private static void lift(Context c) {
         dpm(c).clearPackagePersistentPreferredActivities(admin(c), c.getPackageName());
         for (String r : RULES) dpm(c).clearUserRestriction(admin(c), r);
+        for (String p : LAUNCHERS) dpm(c).setApplicationHidden(admin(c), p, false);
     }
 
     private static PendingIntent alarm(Context c) { return PendingIntent.getBroadcast(c, 0, new Intent(c, Return.class), PendingIntent.FLAG_IMMUTABLE); }

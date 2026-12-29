@@ -20,7 +20,7 @@ async function newHotel(p: Page, hotel: string) {
 const tab = (p: Page, name: string) => p.locator('.tabs').getByRole('button', { name }).click();
 const publish = async (p: Page) => { await p.getByRole('button', { name: 'Publish', exact: true }).click(); await expect(p.locator('.toast.in')).toContainText('Published'); };
 async function pair(admin: Page, tv: Page, n = 1) {
-  await tv.goto('#tv'); await key(tv, 'Enter'); await expect(tv.locator('.code b').first()).not.toHaveText('·'); const code = (await tv.locator('.code b').allTextContents()).join('');
+  await tv.goto('#tv'); await expect(stage(tv)).toHaveClass(/open/); /* lit up, so the remote works */ await key(tv, 'Enter'); await expect(tv.locator('.code b').first()).not.toHaveText('·'); const code = (await tv.locator('.code b').allTextContents()).join('');
   await tab(admin, 'Rooms'); if (n === 1) await admin.getByRole('button', { name: 'Set up this TV' }).click();
   await admin.locator('#paircode').fill('AAAAA9'); await admin.getByRole('button', { name: 'Pair TV' }).click(); await expect(admin.locator('.err')).toContainText('No TV is showing');
   await admin.locator('#paircode').fill(code); await admin.getByRole('button', { name: 'Pair TV' }).click(); await expect(admin.locator('.dlg h2')).toContainText('is paired'); await admin.getByRole('button', { name: 'Done' }).click();

@@ -229,7 +229,7 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
     } else if (key === 'back') { cue('back'); setV({ ...st, s: 'page' }); }
   };
   const keys = useRef(press); keys.current = press;
-  useEffect(() => { if (!live) return; const f = (room: number, key: RemoteKey) => { if (room === n) keys.current(key); }; remote.subs.add(f); return () => { remote.subs.delete(f); }; }, [n, live]);
+  useLayoutEffect(() => { if (!live) return; const f = (room: number, key: RemoteKey) => { if (room === n) keys.current(key); }; remote.subs.add(f); return () => { remote.subs.delete(f); }; }, [n, live]);
 
   const ed = preview ? onEdit : undefined;
   const click = (id: string) => ed && (() => ed(id));

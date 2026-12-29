@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio/engine';
 import { sceneOf } from '../data/scenes';
 import { go, store, useStore } from '../data/store';
@@ -15,7 +15,7 @@ export const actions = (n: number): TvActions => ({
 /** What a real TV in a real room opens: only the TV, full screen, with its own remote. */
 export function RealTv({ n }: { n: number }) {
   const s = useStore();
-  useEffect(() => {
+  useLayoutEffect(() => { // before the first picture, so a key pressed on a slow TV is never lost
     document.documentElement.classList.add('realtv');
     const w = window as any; // Samsung only passes the arrows and OK unless an app asks for more
     try { ['Return', 'MediaPlayPause'].forEach(k => w.tizen?.tvinputdevice?.registerKey(k)); } catch {}

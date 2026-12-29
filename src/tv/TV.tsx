@@ -13,8 +13,8 @@ import { Icon } from '../ui/Icon';
 import { QrCode } from '../ui/Qr';
 import { accentVars } from './accent';
 import { Backdrop } from './Backdrop';
-import { lineOf, shotOf, Shots, statusOf, x24 } from './Place';
 import { remote, type RemoteKey } from './remote';
+import { lineOf, shotOf, Shots, statusOf, x24 } from './Place';
 import './tv.css';
 
 const LINE_Y = 648, TILE = 336, FIT = 5, ROW = 104, ROWS = 6, ROW_Y = 330;

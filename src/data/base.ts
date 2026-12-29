@@ -13,12 +13,32 @@ const link = {
   watch(f: (key: string) => void) { addEventListener('storage', e => { if (e.key === null) f(''); else if (e.key.startsWith(PREFIX)) f(e.key.slice(PREFIX.length)); }); },
 };
 export const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
-export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** The same content, whatever the order of its fields: the server gives them back in an order of its own. */
+export function same(a: any, b: any): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+  return Object.keys({ ...a, ...b }).every(k => same(a[k], b[k]));
+}
 export const validContent = (c: any): c is Content => !!(c && c.rooms && typeof c.rooms === 'object' && Array.isArray(c.pages) && Array.isArray(c.options) && Array.isArray(c.notices) && c.sound && c.quiet && c.message?.en !== undefined);
 
 export type Dialog =
   | { kind: 'confirm'; title: string; text: string; yes: string; act: () => void }
+  | { kind: 'pick'; title: string; text: string; options: { icon: string; name: string; note: string; act: () => void }[] }
   | { kind: 'help' } | { kind: 'pair'; n: number } | null;
+
+/** The rooms whose guest details changed, when nothing else did. Then nobody needs to think about "publishing". */
+export function guestsOnly(was: Content, now: Content): number[] | null {
+  const bare = (c: Content) => ({ ...c, rev: 0, rooms: Object.fromEntries(Object.entries(c.rooms).map(([n, r]) => [n, [r.label, r.scene]])) });
+  if (!same(bare(was), bare(now))) return null;
+  const list = Object.keys(now.rooms).map(Number).filter(n => !same(was.rooms[n], now.rooms[n])); return list.length ? list : null;
+}
+export function publishedText(s: Store, was: Content, now: Content): string {
+  const who = guestsOnly(was, now), n = s.rooms.filter(r => s.tvs[r].paired).length;
+  if (who?.length === 1) { const tv = s.tvs[who[0]], l = now.rooms[who[0]].label; return !tv.paired ? `Saved. It shows when ${l} has its TV set up.` : tv.on && !tv.away ? `On the TV in ${l} now` : `Saved. ${l} shows it when the TV turns on.`; }
+  if (who) return 'On the TVs in those rooms now';
+  return n ? `Published to ${n} ${n === 1 ? 'TV' : 'TVs'}` : 'Published. TVs get it as soon as they are set up.';
+}
 
 const validDemo = (c: any): c is Content => validContent(c) && ROOMS.every(n => c.rooms[n]);
 
@@ -68,10 +88,9 @@ export class Store {
   undo() { const p = this.past.pop(); if (!p) return; this.draft = p; this.last = ['', 0]; this.save('draft', p); this.emit(); }
   discard() { this.draft = null; this.past = []; this.save('draft', null); this.emit(); }
   publish(): void | Promise<void> {
-    this.live = { ...clone(this.content), rev: (this.live.rev || 0) + 1 };
+    const was = this.live; this.live = { ...clone(this.content), rev: (this.live.rev || 0) + 1 };
     this.draft = null; this.past = []; this.save('content', this.live); this.save('draft', null);
-    const n = ROOMS.filter(r => this.tvs[r].paired).length;
-    this.say(n ? `Published to ${n} ${n === 1 ? 'TV' : 'TVs'}` : 'Published. TVs get it as soon as they are set up.');
+    this.say(publishedText(this, was, this.live));
   }
   replace(c: Content) { this.past = [...this.past, this.content]; this.draft = c; this.save('draft', c); this.emit(); }
 

@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { LANGS } from '../data/i18n';
 import { photoUrl, resize, savePhoto } from '../data/media';
+import { PICTURES } from '../data/places';
 import { SCENES } from '../data/scenes';
 import { store } from '../data/store';
 import type { Lang, Text } from '../data/types';
@@ -57,5 +58,27 @@ export function ScenePick({ id, value, onPick, room }: { id: string; value: stri
   return <div class="scenes" role="group" aria-label="Background">
     {room ? B('', 'Same as hotel', '', 'same') : null}{B('auto', 'Follows the day', '', 'day')}
     {SCENES.map(s => B(s.id, s.name, s.src))}{own ? B(value, 'Your photo', own) : null}
-    <button type="button" class="scene up" disabled={up.busy} onClick={up.open}><Icon n="photo" /><span>{up.busy ? 'Saving' : 'Your photo'}</span></button>{up.field(id)}</div>;
+    <button type="button" class="scene up" disabled={up.busy} onClick={up.open}><Icon n="photo" /><span>{up.busy ? 'Saving' : own ? 'Change photo' : 'Your photo'}</span></button>{up.field(id)}</div>;
 }
+
+/** One row of a list. Only the row being edited is open, so a long list stays easy to scan. */
+export function Fold({ id, lead, title, sub, side, open, onOpen, cls = '', children }: { id: string; lead?: ComponentChildren; title: string; sub?: string; side?: ComponentChildren; open: boolean; onOpen: (open: boolean) => void; cls?: string; children: ComponentChildren }) {
+  return <li class={'fold ' + cls + (open ? ' open' : '')} id={'row-' + id}><button type="button" class="fhead" aria-expanded={open} onClick={() => onOpen(!open)}>{lead ? <i class="lead">{lead}</i> : null}<span><b>{title}</b>{sub ? <small>{sub}</small> : null}</span>{side}<Icon n="down" w={2} /></button>
+    {open ? <div class="fbody">{children}</div> : null}</li>;
+}
+/** Choices that most hotels never need, one press away. */
+export function More({ label, children }: { label: string; children: ComponentChildren }) {
+  const [open, set] = useState(false);
+  return <div class={'more' + (open ? ' open' : '')}><button type="button" class="link" aria-expanded={open} onClick={() => set(!open)}>{label}<Icon n="down" w={2} /></button>{open ? <div class="morein">{children}</div> : null}</div>;
+}
+export function PicPick({ id, value, onPick }: { id: string; value: string; onPick: (v: string) => void }) {
+  const first = useRef(value).current; // the chosen one comes first, but nothing jumps while choosing
+  const up = useUpload('background', onPick), own = value.startsWith('photo:') ? photoUrl(value) : '';
+  const B = (v: string, name: string, src: string) => <button type="button" key={v || 'none'} class={'scene' + (v ? '' : ' same') + (value === v ? ' on' : '')} aria-pressed={value === v} onClick={() => onPick(v)}>{src ? <img src={src} alt="" loading="lazy" /> : null}<span>{name}</span></button>;
+  return <div class="field"><span class="lab">Picture</span><div class="strip2" role="group" aria-label="Picture">
+    <button type="button" class="scene up" disabled={up.busy} onClick={up.open}><Icon n="photo" /><span>{up.busy ? 'Saving' : own ? 'Change photo' : 'Your photo'}</span></button>{up.field(id)}
+    {own ? B(value, 'Your photo', own) : null}{[...PICTURES].sort((a, b) => Number(b.id === first) - Number(a.id === first)).map(p => B(p.id, p.name, p.src))}{B('', 'No picture', '')}</div></div>;
+}
+const phone = matchMedia('(max-width: 980px)');
+/** True when the preview and the fields share one column. */
+export function useSmall() { const [v, set] = useState(phone.matches); useEffect(() => { const f = () => set(phone.matches); phone.addEventListener?.('change', f); return () => phone.removeEventListener?.('change', f); }, []); return v; }

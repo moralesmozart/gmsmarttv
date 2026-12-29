@@ -1,6 +1,8 @@
 // The state behind the admin of a real hotel. The draft stays on this device; everything else comes from the server.
-import { clone, same, Store, validContent } from '../data/base';
+import { clone, publishedText, same, Store, validContent } from '../data/base';
+import { txt } from '../data/i18n';
 import { setSource } from '../data/media';
+import { readyOption, readyPage } from '../data/ready';
 import { sampleContent } from '../data/sample';
 import type { Content, GuestRequest, Note, Prefs, RequestState, Tv } from '../data/types';
 import { ApiError, ask, onSignedOut, session, signOut, Signals } from './api';
@@ -16,10 +18,13 @@ export interface Loaded {
 const AWAY = 300; // seconds. A TV checks in every two minutes.
 const DRAFT = 'hotel-tv/server/draft';
 
-/** What a new hotel starts with: the sample design, without the sample hotel's Wi-Fi password. */
+/** What a new hotel starts with: the sample's look and buttons, but nothing that is only true for the sample hotel. The guided setup asks for the rest. */
 export const starter = (hotel: string) => {
-  const d = designOf(sampleContent());
-  return { ...d, hotel, pages: d.pages.map(p => ({ ...p, items: p.items.map(i => i.qr?.kind === 'wifi' ? { ...i, value: { en: 'Password' }, text: { en: 'Network: your Wi-Fi name' }, qr: { kind: 'wifi' as const, ssid: '', pass: '' } } : i) })) };
+  const d = designOf(sampleContent()), ready: Record<string, string> = { p2: 'food', p3: 'wifi', p4: 'spa', p5: 'tips' };
+  return { ...d, hotel, fresh: true, notices: [],
+    message: txt('We are so glad you are here. If you need anything at all, call reception.', 'Qué alegría tenerte aquí. Si necesitas cualquier cosa, llama a recepción.', 'Que bom ter você aqui. Se precisar de algo, ligue para a recepção.'),
+    options: d.options.map(o => ready[o.page] ? { ...readyOption(ready[o.page], o.id, o.page), ...(o.page === 'p5' ? { hidden: true } : {}) } : o),
+    pages: d.pages.map(p => ready[p.id] ? readyPage(ready[p.id], p.id) : p.kind === 'apps' ? { ...p, items: p.items.map(i => i.id === 'i3' ? { ...i, value: i.title, text: { en: '' } } : i) } : p) };
 };
 
 export class StaffStore extends Store {
@@ -116,8 +121,7 @@ export class StaffStore extends Store {
       }
       await this.refresh();
       if (!this.dirty) { this.draft = null; this.past = []; this.clash = false; this.save('draft', null); }
-      const on = this.rooms.filter(n => this.tvs[n].paired).length;
-      this.say(names.length ? `${names.join(', ')}: that guest already left, so the change wasn’t saved.` : on ? `Published to ${on} ${on === 1 ? 'TV' : 'TVs'}` : 'Published. TVs get it as soon as they are set up.');
+      this.say(names.length ? `${names.join(', ')}: that guest already left, so the change wasn’t saved.` : publishedText(this, live, mine));
     } catch (e) { void this.refresh(); this.say(words(e)); }
     this.busy = false; this.emit();
   }

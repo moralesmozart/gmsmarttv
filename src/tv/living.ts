@@ -34,7 +34,7 @@ void main(){
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 let tooSlow = false; // remembered for the whole visit
 
-export function animate(canvas: HTMLCanvasElement, scene: Scene, onReady: () => void): () => void {
+export function animate(canvas: HTMLCanvasElement, scene: Scene, onReady: () => void, held?: () => boolean): () => void {
   let stop = false, raf = 0;
   const gl = !tooSlow && scene.mask ? canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' }) : null;
   if (!gl) return () => {};
@@ -64,6 +64,7 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene, onReady: () => 
     const frame = (now: number) => {
       if (stop) return;
       raf = requestAnimationFrame(frame);
+      if (held?.()) { prev = 0; return; } // something covers the picture, so there is nothing to draw
       if (prev) { // is this TV keeping up?
         seen++; if (now - prev > 45) late++;
         if (seen >= 60) {

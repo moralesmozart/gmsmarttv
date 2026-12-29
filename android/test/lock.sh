@@ -1,9 +1,9 @@
 #!/bin/bash
 # Checks the lock on an emulator with nobody touching it. Run by .github/workflows/android.yml, after android/setup.sh.
 # The page is the demo (#tv-1), served from this computer.
-set -uo pipefail
+set -u # no pipefail: grep -q stops reading early, which would count as a failure
 id=com.gmsmarthotel.tv; bad=0; mkdir -p shots
-sh() { adb shell "$@" | tr -d '\r'; }
+sh() { adb shell "$@" | tr -d '\r' 2>/dev/null; }
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 1; done; }
 top() { sh dumpsys activity activities | grep -m1 -E 'topResumedActivity=|mResumedActivity:|ResumedActivity:' ; }
 locked() { sh dumpsys activity activities | grep -q 'mLockTaskModeState=LOCKED'; }
@@ -11,7 +11,7 @@ shot() { adb exec-out screencap -p > "shots/$1.png"; }
 ok() { if [ "$2" = 0 ]; then echo "PASS  $1"; else echo "FAIL  $1"; top; shot "fail-$RANDOM"; bad=1; fi; }
 ours() { for _ in $(seq "${1:-10}"); do top | grep -q $id && return 0; sleep 1; done; return 1; }
 is() { "$@"; ok "$name" $?; }
-menu() { adb shell input keyevent --duration 3600 4 2>/dev/null || adb shell input keyevent --longpress 4; sleep 1; }
+menu() { adb emu event send EV_KEY:KEY_BACK:1 >/dev/null; sleep 4; adb emu event send EV_KEY:KEY_BACK:0 >/dev/null; sleep 1; } # a finger on Back
 
 name="the app owns the TV and is locked"; is locked
 shot 1-pin
@@ -31,6 +31,7 @@ name="the app can be updated while locked"; adb install -r "$1" | grep -q Succes
 sleep 5; name="and comes back locked"; ours 20 && locked; ok "$name" $?
 
 adb reboot; sleep 5; adb wait-for-device; until [ "$(sh getprop sys.boot_completed)" = 1 ]; do sleep 1; done
+boot=$(date +%s); for _ in $(seq 15); do echo "      $(($(date +%s) - boot))s after starting: $(top | grep -oE '[a-z.]+/[A-Za-z.]+')"; ours 1 && break; done
 name="after a power cut, the hotel's screen comes by itself"; is ours 60
 sleep 5; name="and it is locked"; is locked; shot 4-power-cut-no-site # the tunnel to this computer is gone, as if the internet were down
 name="without internet the TV still shows something of the hotel's app"; is ours 1

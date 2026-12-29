@@ -22,11 +22,11 @@ prop() { on shell getprop "$1" | tr -d '\r'; }
 echo "TV: $(prop ro.product.manufacturer) $(prop ro.product.model), Android $(prop ro.build.version.release)"
 owner=$(on shell dpm list-owners 2>/dev/null | tr -d '\r' || true)
 if [[ $owner != *$id* ]]; then
-  if ! on shell pm list features | grep -q android.software.device_admin; then echo "This model can't be locked: its maker left that part of Android out."; exit 2; fi
-  if on shell dumpsys account | grep -q 'Account {'; then echo "Remove the Google account first: Settings, Accounts. It can be added again later."; exit 3; fi
+  if ! [[ $(on shell pm list features) == *android.software.device_admin* ]]; then echo "This model can't be locked: its maker left that part of Android out."; exit 2; fi
+  if [[ $(on shell dumpsys account) == *'Account {'* ]]; then echo "Remove the Google account first: Settings, Accounts. It can be added again later."; exit 3; fi
 fi
 on install -r "$apk"
 [[ $owner == *$id* ]] || on shell dpm set-device-owner $id/.Admin
 on shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n $id/.MainActivity >/dev/null
-for _ in $(seq 20); do on shell dumpsys activity activities | grep -q 'mLockTaskModeState=LOCKED' && { echo "Done. The TV is locked to the hotel's screen."; exit 0; }; sleep 1; done
+for _ in $(seq 20); do [[ $(on shell dumpsys activity activities) == *mLockTaskModeState=LOCKED* ]] && { echo "Done. The TV is locked to the hotel's screen."; exit 0; }; sleep 1; done
 echo "The app is installed, but the TV didn't lock."; exit 4

@@ -1,0 +1,11 @@
+# Read by Cloudflare, where the site will live. GitHub Pages ignores this file.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://acmcuunavukpzxkvznbv.supabase.co wss://acmcuunavukpzxkvznbv.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# Lets a TV at the old address check that this one answers, before it moves here.
+/icon.svg
+  Access-Control-Allow-Origin: *

@@ -41,7 +41,7 @@ jobs:
           bin=$ANDROID_HOME/cmdline-tools/latest/bin; echo "$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator" | tr ':' '\n' >> "$GITHUB_PATH"
           $bin/sdkmanager --list 2>/dev/null | grep -oE 'system-images;[^ ]*tv[^ ]*' | sort -u
           img=$($bin/sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-${{ matrix.api }};google-tv;x86[^ ]*' | sort -u | head -1); echo "Using $img"
-          yes | $bin/sdkmanager --install "$img" emulator platform-tools > /dev/null
+          (yes || true) | $bin/sdkmanager --install "$img" emulator platform-tools > /dev/null
           echo no | $bin/avdmanager create avd -n tv -k "$img" -d tv_1080p
           nohup "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done' || { tail -40 emulator.log; exit 1; }

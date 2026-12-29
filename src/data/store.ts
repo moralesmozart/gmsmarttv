@@ -12,5 +12,5 @@ export const mode = modeOf(location.hash);
 export const staff = mode === 'staff' ? new StaffStore() : null;
 export const realTv = mode === 'tv' ? new TvStore() : null;
 export const store: Store = staff || realTv || new Store();
-export function useStore() { const [, tick] = useState(0); useEffect(() => store.subscribe(() => tick(x => x + 1)), []); return store; }
+export function useStore() { const [, tick] = useState(0); useEffect(() => { const f = () => tick(x => x + 1), stop = store.subscribe(f); f(); /* something may have arrived before this screen was listening */ return stop; }, []); return store; }
 export const go = (v: string) => { location.hash = v; };

@@ -31,7 +31,8 @@ export function photoUrl(v: string): string {
   }
   return '';
 }
-const write = async (id: string, data: string) => { await wait((await db()).transaction('photos', 'readwrite').objectStore('photos').put(data, id)); };
+/** Waits until it is really on disk, so closing the page right after can't lose the picture. */
+const write = async (id: string, data: string) => { const t = (await db()).transaction('photos', 'readwrite'); t.objectStore('photos').put(data, id); await new Promise<void>((ok, no) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error); }); };
 /** With a server, the picture is still usable when this browser won't store it. */
 async function keep(id: string, data: string) { await write(id, data).catch(() => {}); cache.set(id, data); listeners.forEach(f => f()); }
 /** Forgets every picture, when a TV leaves its hotel. */

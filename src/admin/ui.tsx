@@ -46,6 +46,11 @@ export function useUpload(kind: 'background' | 'logo', onDone: (v: string) => vo
   };
   return { busy, open: () => input.current?.click(), field: (id: string) => <input ref={input} id={id} type="file" accept="image/*" hidden onChange={change} /> };
 }
+/** Buttons for a few rooms, a list for many. Zero stands for every room. */
+export function RoomPick({ label, value, rooms, name, onPick, cls = '' }: { label: string; value: number; rooms: number[]; name: (n: number) => string; onPick: (n: number) => void; cls?: string }) {
+  if (rooms.length > 8) return <select class={'roompick ' + cls} aria-label={label} value={String(value)} onChange={e => onPick(Number(e.currentTarget.value))}>{rooms.map(n => <option key={n} value={String(n)}>{name(n)}</option>)}</select>;
+  return <div class={'chips ' + cls} role="group" aria-label={label}>{rooms.map(n => <button type="button" key={n} class={n === value ? 'on' : ''} aria-pressed={n === value} onClick={() => onPick(n)}>{name(n)}</button>)}</div>;
+}
 export function ScenePick({ id, value, onPick, room }: { id: string; value: string; onPick: (v: string) => void; room?: boolean }) {
   const up = useUpload('background', onPick), own = value.startsWith('photo:') ? photoUrl(value) : '';
   const B = (v: string, name: string, src: string, c = '') => <button type="button" key={v || 'same'} class={`scene ${c} ${value === v ? 'on' : ''}`} aria-pressed={value === v} onClick={() => onPick(v)}>{src ? <img src={src} alt="" loading="lazy" /> : <i class="quad">{c === 'day' ? ['first-light', 'clear-day', 'last-light', 'moonlit-bay'].map(x => <img key={x} src={`./scenes/${x}.jpg`} alt="" />) : null}</i>}<span>{name}</span></button>;

@@ -12,7 +12,7 @@ export interface Option { id: string; icon: string; label: Text; hint: Text; pag
 /** Minutes are counted from midnight. A notice with from === to shows all day. */
 export interface Notice { id: string; text: Text; from: number; to: number }
 export type Occasion = '' | 'birthday' | 'celebration';
-export interface Room { label: string; guest: string; until: string; message: string; scene: SceneValue; lang: Lang; occasion: Occasion }
+export interface Room { label: string; guest: string; until: string; message: string; scene: SceneValue; lang: Lang; occasion: Occasion; /** Goes up at each check-out. Only with a server. */ stay?: number }
 
 export type SoundPack = 'glass' | 'wood' | 'breath';
 export type Tune = 'none' | 'horizon' | 'bells' | 'lullaby';
@@ -48,6 +48,8 @@ export interface Content {
 export interface Prefs { sound?: boolean; lang?: Lang; night?: 'on' | 'off'; motion?: boolean }
 export interface Tv {
   on: boolean; paired: boolean; fresh: boolean; step: 'start' | 'net' | 'code'; code: string; prefs: Prefs;
+  /** A real TV that hasn't called the server lately: switched off, or without a connection. */
+  away?: boolean;
 }
 
 export type RequestState = 'sent' | 'accepted' | 'done';

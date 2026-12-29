@@ -159,13 +159,38 @@ form .chips,form .chips.sm{margin-bottom:12px}.quick{margin-top:12px}.quick{marg
 .real{width:100vw}
 @keyframes call{0%{box-shadow:0 0 0 0 rgba(255,157,126,.9)}70%,100%{box-shadow:0 0 0 18px rgba(255,157,126,0)}}
 @keyframes pop2{from{transform:scale(.3)}}
-@media(max-width:980px){.admin{grid-template-columns:minmax(0,1fr)}.seein{position:static}}
+/* the team's doors */
+@media(min-width:981px){.tabs.six{gap:17px}.tabs.six button{font-size:17px}}
+.door{flex:1;display:grid;place-items:center;min-height:100vh;padding:24px 16px;background:#1d1c42 72% 50%/cover}
+.doorcard{width:min(420px,100%);padding:32px 28px 24px;border-radius:28px;background:var(--bg);box-shadow:0 30px 80px rgba(10,8,30,.5);animation:up2 .5s cubic-bezier(.22,1.2,.36,1)}
+.doorcard h1{font-size:30px;margin-bottom:6px}.lead{color:var(--soft);margin-bottom:18px;overflow-wrap:anywhere}.btn.wide{width:100%}a.btn{text-decoration:none}
+.alt{margin-top:14px;text-align:center;font-size:15px}.alt a{color:inherit;font-weight:600;display:inline-block;padding:10px 0}.alt+.alt{margin-top:0}
+.product{margin-bottom:16px;font:500 17px/1.2 Jost,Futura,sans-serif;color:var(--act)}
+.doorcard .err{margin:0 0 8px}
+.top strong{align-self:center;padding:0 10px;font:500 20px/1.2 Jost,Futura,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .signin{border:1px solid #6a689c;padding:0 15px}
+.strip{margin:0;padding:10px 16px;text-align:center;background:var(--act);color:var(--onact);font-weight:600}
+.hotels{width:min(760px,100%);margin:0 auto;padding:32px 16px 60px}.hotels h1{font-size:30px}.hotels section{margin-top:28px}
+.hlist{list-style:none;margin:0;padding:0}.hlist a{display:flex;align-items:center;gap:12px;padding:18px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .25s cubic-bezier(.22,1.2,.36,1)}.hlist a:hover{transform:translateX(6px)}
+.hlist b{font:500 21px/1.2 Jost,Futura,sans-serif;flex:1;overflow-wrap:anywhere}.hlist span{color:var(--soft);font-size:15px}.hlist em{font-style:normal}
+.addbox{padding:18px 0 6px;border-top:1px solid var(--line);max-width:420px}
+.roompick{margin-bottom:18px}.roompick.sm{width:auto;max-width:200px;margin:0}form .roompick.sm{margin-bottom:12px;max-width:none}.see .roompick{background-color:var(--card)}
+.row2.after{margin-top:12px}.addr{margin:8px 0 12px;padding:12px 14px;border-radius:12px;background:var(--field);font-weight:600;overflow-wrap:anywhere;user-select:all}
+button.frame{width:100%;border:0;text-align:left;transition:transform .35s cubic-bezier(.22,1.2,.36,1)}button.frame:hover{transform:translateY(-4px)}.tip.more{margin-top:14px}
+/* phone and tablet: the sections come first, then the preview, then the fields. The front desk goes straight to the requests. */
+@media(max-width:980px){
+ .admin{display:flex;flex-direction:column}.see,.seein,.edit{display:contents}
+ .tabs{order:0;padding:4px clamp(16px,2.200vw,34px) 0}
+ .pvbox{order:1;padding:14px clamp(16px,2.200vw,34px) 6px;background:var(--panel)}.pvbox h1,.pvbox .tip{display:none}.pvbox .shead2{margin-bottom:12px}
+ .pane{order:2;padding:0 clamp(16px,2.200vw,34px) 20px}
+ .wallbox{order:3;padding:6px clamp(16px,2.200vw,34px) 110px;background:var(--panel)}
+ .on-desk .pvbox,.on-people .pvbox,.on-rooms .pane section:first-child .chips,.on-rooms .pane section:first-child .roompick{display:none}
+ .field,.opts li,.grow input,.grow textarea{scroll-margin-top:130px}}
 @media(max-width:560px){
  .top{padding:0 8px}.top a{padding:0 11px;font-size:15px}.top nav{gap:0}
  .wall{gap:10px}.mini>div:not(.frame){display:block}.mini .st{display:flex;font-size:14px}.mini .btn{padding:0 6px}
  .grow,.grow.one{grid-template-columns:minmax(0,1fr)}.moods{grid-template-columns:repeat(2,minmax(0,1fr))}.daybar{gap:10px}.daybar label{min-width:0}.daybar .link{font-size:14px}.tools{grid-template-columns:44px}.opts li{gap:8px}
  .pub{width:calc(100vw - 24px);padding-left:16px;gap:4px;font-size:14px;line-height:1.2}.pub span{flex:1;margin:0}.pub .btn{padding:0 13px}
- .tabs{gap:18px}.tabs button{font-size:17px}}
+ .tabs{gap:13px;justify-content:space-between}.tabs button{font-size:15px}}
 @media(max-width:400px){.top{gap:0;padding:0 4px}.top a{padding:0 8px;font-size:14px;gap:4px}.side{gap:12px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 

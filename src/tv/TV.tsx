@@ -23,7 +23,7 @@ const HOME = { s: 'home', i: 0, k: 0, page: '' };
 type View = { s: string; i: number; k: number; page: string };
 
 export interface Show { i?: number; page?: string; k?: number }
-export interface TvActions { tv(p: Partial<Tv>): void; prefs(p: Prefs): void; request(item: string, title: string): void; cancel(id: string): void; read(id: string): void }
+export interface TvActions { tv(p: Partial<Tv>): void; prefs(p: Prefs): void; /** False when the request couldn't be sent. */ request(item: string, title: string): void | Promise<boolean>; cancel(id: string): void; read(id: string): void }
 interface Props {
   content: Content; n: number; tv: Tv; desk?: Desk;
   mode?: 'live' | 'preview' | 'still';
@@ -223,13 +223,13 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
           if (req?.state === 'accepted') return bump(8, 0);
           beat();
           if (req?.state === 'sent') { act?.cancel(req.id); cue('back'); }
-          else { act?.request(page.id + '/' + item.id, item.title.en); cue('sent'); }
+          else { act?.request(page.id + '/' + item.id, item.title.en)?.then(ok => { if (!ok) tell('bell', s('noLine'), s('noLineSub')); }); cue('sent'); }
         }
       }
     } else if (key === 'back') { cue('back'); setV({ ...st, s: 'page' }); }
   };
   const keys = useRef(press); keys.current = press;
-  useEffect(() => { if (!live) return; const f = (room: number, key: RemoteKey) => { if (room === n) keys.current(key); }; remote.subs.add(f); return () => { remote.subs.delete(f); }; }, [n, live]);
+  useLayoutEffect(() => { if (!live) return; const f = (room: number, key: RemoteKey) => { if (room === n) keys.current(key); }; remote.subs.add(f); return () => { remote.subs.delete(f); }; }, [n, live]);
 
   const ed = preview ? onEdit : undefined;
   const click = (id: string) => ed && (() => ed(id));

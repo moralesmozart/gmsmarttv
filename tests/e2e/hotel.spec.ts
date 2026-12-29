@@ -82,9 +82,8 @@ test('check-out erases the guest at once', async ({ page }) => {
 
 test('the Wi-Fi code can be scanned', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); await page.goto('#tv-1');
-  await press(page, 'p'); await page.waitForTimeout(500); await press(page, 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter'); await page.waitForTimeout(1800);
-  const img = PNG.sync.read(await page.screenshot());
-  expect(jsQR(new Uint8ClampedArray(img.data), img.width, img.height)?.data).toBe('WIFI:T:WPA;S:Marevola Guest;P:sal-e-mar;;');
+  await press(page, 'p'); await page.waitForTimeout(500); await press(page, 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter'); 
+  await expect.poll(async () => { const img = PNG.sync.read(await page.screenshot()); return jsQR(new Uint8ClampedArray(img.data), img.width, img.height)?.data; }, { timeout: 15000 }).toBe('WIFI:T:WPA;S:Marevola Guest;P:sal-e-mar;;');
 });
 
 test('a setup file carries the design but not the guests', async ({ page }) => {
@@ -108,4 +107,15 @@ for (const [w, h] of [[390, 844], [320, 640], [768, 1024], [1280, 860]]) test(`n
   for (const v of ['#room-1', '#room-3', '#admin']) { await page.goto(v); await page.waitForTimeout(150); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), v).toBeLessThanOrEqual(0); }
   for (const t of ['Look & sound', 'Pages', 'Rooms', 'Front desk']) { await page.locator('.tabs').getByRole('button', { name: t }).click(); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), t).toBeLessThanOrEqual(0); }
   expect(errs).toEqual([]);
+});
+
+for (const [w, h] of [[390, 664], [320, 568]]) test(`the admin is ready to edit on a ${w} px phone`, async ({ browser }) => {
+  const c = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, locale: 'en-GB' }), page = await c.newPage(); // the space left under a phone browser's bars
+  await page.goto('http://localhost:4173/#admin');
+  await expect(page.locator('.tabs button').first()).toBeInViewport({ ratio: 1 }); await expect(page.locator('.preview')).toBeInViewport({ ratio: .98 }); await expect(page.locator('.pane h2').first()).toBeInViewport({ ratio: 1 });
+  await page.locator('.tabs').getByRole('button', { name: 'Rooms' }).tap(); await page.locator('#guest1').fill('Ana Lima');
+  await expect(page.locator('.preview .name h2')).toHaveAttribute('aria-label', 'Ana Lima');
+  await page.getByRole('button', { name: 'Publish', exact: true }).tap(); await expect(page.locator('.toast')).toContainText('Published');
+  await page.locator('.tabs').getByRole('button', { name: 'Front desk' }).tap(); await expect(page.getByText('Requests from guests')).toBeInViewport({ ratio: 1 });
+  await c.close();
 });

@@ -1,0 +1,111 @@
+// Shared state. Each part has its own record, and every window of this browser follows the changes.
+// To reach TVs on other devices, replace `link` with one that talks to a server. Nothing else has to change.
+import { useEffect, useState } from 'preact/hooks';
+import { onMedia } from './media';
+import { newId, ROOMS, sampleContent, sampleDesk, sampleTvs } from './sample';
+import type { Content, Desk, GuestRequest, Prefs, RequestState, Tv } from './types';
+
+const PREFIX = 'hotel-tv/1/';
+const link = {
+  read<T>(key: string): T | null { try { return JSON.parse(localStorage.getItem(PREFIX + key) || 'null'); } catch { return null; } },
+  write(key: string, v: unknown) {
+    try { v == null ? localStorage.removeItem(PREFIX + key) : localStorage.setItem(PREFIX + key, JSON.stringify(v)); return true; } catch { return false; }
+  },
+  watch(f: (key: string) => void) { addEventListener('storage', e => { if (e.key === null) f(''); else if (e.key.startsWith(PREFIX)) f(e.key.slice(PREFIX.length)); }); },
+};
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+export const validContent = (c: any): c is Content => !!(c && c.rooms && ROOMS.every(n => c.rooms[n]) && Array.isArray(c.pages) && Array.isArray(c.options) && Array.isArray(c.notices) && c.sound && c.quiet && c.message?.en !== undefined);
+
+export type Dialog =
+  | { kind: 'confirm'; title: string; text: string; yes: string; act: () => void }
+  | { kind: 'help' } | { kind: 'pair'; n: number } | null;
+
+class Store {
+  live: Content = sampleContent();
+  draft: Content | null = null;
+  tvs = sampleTvs();
+  desk: Desk = sampleDesk();
+  past: Content[] = [];
+  toast: { text: string } | null = null;
+  dialog: Dialog = null;
+  private subs = new Set<() => void>();
+  private last: [string, number] = ['', 0];
+  private toastTimer = 0;
+  private warned = false;
+
+  constructor() {
+    this.pull('');
+    link.watch(k => { this.pull(k); this.emit(); });
+    onMedia(() => this.emit());
+  }
+  private pull(key: string) {
+    if (!key || key === 'content') { const c = link.read<Content>('content'); if (validContent(c)) this.live = c; else if (!key) this.live = sampleContent(); }
+    if (!key || key === 'draft') { const d = link.read<Content>('draft'); this.draft = validContent(d) ? d : null; }
+    if (!key || key === 'desk') this.desk = link.read<Desk>('desk') || sampleDesk();
+    for (const n of ROOMS) if (!key || key === 'tv' + n) this.tvs = { ...this.tvs, [n]: link.read<Tv>('tv' + n) || (key ? this.tvs[n] : sampleTvs()[n]) };
+  }
+  private save(key: string, v: unknown) {
+    if (!link.write(key, v) && !this.warned) { this.warned = true; this.say('Couldn’t save. Changes last until you close this window.'); }
+  }
+  subscribe(f: () => void) { this.subs.add(f); return () => { this.subs.delete(f); }; }
+  emit() { this.subs.forEach(f => f()); }
+
+  get content() { return this.draft || this.live; }
+  get dirty() { return !!this.draft && !same({ ...this.draft, rev: 0 }, { ...this.live, rev: 0 }); }
+
+  /** Changes the draft, with undo. Typing in one field counts as one step. */
+  edit(tag: string, fn: (d: Content) => void) {
+    const prev = this.content, next = clone(prev); fn(next);
+    if (same(prev, next)) return;
+    const now = Date.now();
+    if (this.last[0] !== tag || now - this.last[1] > 1500) this.past = [...this.past.slice(-49), prev];
+    this.last = [tag, now]; this.draft = next; this.save('draft', next); this.emit();
+  }
+  undo() { const p = this.past.pop(); if (!p) return; this.draft = p; this.last = ['', 0]; this.save('draft', p); this.emit(); }
+  discard() { this.draft = null; this.past = []; this.save('draft', null); this.emit(); }
+  publish() {
+    this.live = { ...clone(this.content), rev: (this.live.rev || 0) + 1 };
+    this.draft = null; this.past = []; this.save('content', this.live); this.save('draft', null);
+    const n = ROOMS.filter(r => this.tvs[r].paired).length;
+    this.say(n ? `Published to ${n} ${n === 1 ? 'TV' : 'TVs'}` : 'Published. TVs get it as soon as they are set up.');
+  }
+  replace(c: Content) { this.past = [...this.past, this.content]; this.draft = c; this.save('draft', c); this.emit(); }
+
+  tv(n: number, patch: Partial<Tv>) { const t = { ...(link.read<Tv>('tv' + n) || this.tvs[n]), ...patch }; this.tvs = { ...this.tvs, [n]: t }; this.save('tv' + n, t); this.emit(); }
+  prefs(n: number, p: Prefs) { this.tv(n, { prefs: { ...this.tvs[n].prefs, ...p } }); }
+
+  /** Clears everything about a guest at once, on the TV and in the draft, because privacy shouldn't wait for Publish. */
+  checkout(n: number) {
+    const blank = { guest: '', message: '', until: '', occasion: '' as const };
+    const wipe = (c: Content) => ({ ...c, rooms: { ...c.rooms, [n]: { ...c.rooms[n], ...blank } } });
+    this.live = { ...wipe(this.live), rev: this.live.rev + 1 }; this.save('content', this.live);
+    if (this.draft) { this.draft = wipe(this.draft); this.save('draft', this.draft); }
+    this.past = this.past.map(wipe);
+    this.tv(n, { prefs: {} });
+    this.mutate(d => ({ requests: d.requests.filter(r => r.room !== n), notes: d.notes.filter(x => x.room !== n) }));
+    this.say(`${this.live.rooms[n].label} is ready for the next guest`);
+  }
+
+  // Front desk: read the latest first, because the room and the desk write from different windows.
+  private mutate(fn: (d: Desk) => Desk) { this.desk = fn(link.read<Desk>('desk') || this.desk); this.save('desk', this.desk); this.emit(); }
+  request(room: number, item: string, title: string) {
+    const r: GuestRequest = { id: newId('r'), room, item, title, state: 'sent', at: Date.now() };
+    this.mutate(d => ({ ...d, requests: [r, ...d.requests.filter(x => !(x.room === room && x.item === item))].slice(0, 60) }));
+  }
+  requestState(id: string, state: RequestState) { this.mutate(d => ({ ...d, requests: d.requests.map(r => r.id === id ? { ...r, state } : r) })); }
+  cancelRequest(id: string) { this.mutate(d => ({ ...d, requests: d.requests.filter(r => r.id !== id) })); }
+  note(rooms: number[], text: string) { this.mutate(d => ({ ...d, notes: [...rooms.map(room => ({ id: newId('m'), room, text, at: Date.now() })), ...d.notes].slice(0, 60) })); }
+  readNote(id: string) { this.mutate(d => ({ ...d, notes: d.notes.map(x => x.id === id ? { ...x, read: Date.now() } : x) })); }
+
+  reset() {
+    this.live = { ...sampleContent(), rev: this.live.rev + 1 }; this.draft = null; this.past = []; this.tvs = sampleTvs(); this.desk = sampleDesk();
+    this.save('content', this.live); this.save('draft', null); this.save('desk', this.desk); ROOMS.forEach(n => this.save('tv' + n, this.tvs[n]));
+    this.emit();
+  }
+  say(text: string) { clearTimeout(this.toastTimer); this.toast = { text }; this.toastTimer = window.setTimeout(() => { this.toast = null; this.emit(); }, 3600); this.emit(); }
+  open(d: Dialog) { this.dialog = d; this.emit(); }
+}
+export const store = new Store();
+export function useStore() { const [, tick] = useState(0); useEffect(() => store.subscribe(() => tick(x => x + 1)), []); return store; }
+export const go = (v: string) => { location.hash = v; };

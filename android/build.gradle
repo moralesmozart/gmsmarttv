@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' version '8.13.0' }
+
+android {
+    namespace 'com.gmsmarthotel.tv'
+    compileSdk 35
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId 'com.gmsmarthotel.tv'
+        minSdk 28 // Android 9, the first that can open Netflix without leaving the lock
+        targetSdk 35
+        versionCode 1
+        versionName '0.1'
+        buildConfigField 'String', 'PAGE', "\"${tvPage}\""
+    }
+    compileOptions { sourceCompatibility 17; targetCompatibility 17 }
+    // The release has no signature here, because this project is public. See README.md.
+    lint { abortOnError true; disable 'OldTargetApi', 'GradleDependency' }
+}

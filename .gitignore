@@ -9,3 +9,11 @@ supabase/*
 !supabase/migrations
 !supabase/templates
 .wrangler
+
+# The TV app
+android/build/
+android/.gradle/
+*.apk
+!public/tv.apk
+*.jks
+*.keystore

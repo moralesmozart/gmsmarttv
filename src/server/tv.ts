@@ -2,6 +2,7 @@
 import { Store, validContent } from '../data/base';
 import { forgetPhotos, setSource } from '../data/media';
 import { sampleContent } from '../data/sample';
+import { box as device } from '../tv/box';
 import type { Content, GuestRequest, Note, Prefs, Room, Tv } from '../data/types';
 import { askOpenly, Signals } from './api';
 
@@ -24,7 +25,7 @@ export class TvStore extends Store {
 
   constructor() {
     super();
-    try { this.saved = JSON.parse(localStorage.getItem(SPOT) || 'null') || this.saved; } catch {}
+    try { this.saved = JSON.parse(localStorage.getItem(SPOT) || device()?.kept() || 'null') || this.saved; } catch {}
     const c = this.saved.content;
     if (this.saved.secret && this.saved.n && validContent(c)) { this.n = this.saved.n; this.live = c; this.rev = c.rev; this.tvs = { [this.n]: { ...this.blank(), paired: true } }; }
     else if (this.saved.secret && this.saved.moved) { this.unset(this.saved.secret); setTimeout(() => this.tv(1, { step: 'code' })); } // the site moved: ask with the same secret, and the server knows this TV
@@ -38,11 +39,11 @@ export class TvStore extends Store {
   protected save() {}
   private get box() { return this.tvs[this.n]; }
   private blank = (): Tv => ({ on: true, paired: false, fresh: false, step: 'start', code: '', prefs: {} });
-  private keep() { try { localStorage.setItem(SPOT, JSON.stringify(this.saved)); } catch {} }
+  private keep() { const s = JSON.stringify(this.saved); device()?.keep(s); try { localStorage.setItem(SPOT, s); } catch {} }
   private set(p: Partial<Tv>) { this.tvs = { [this.n]: { ...this.box, ...p } }; this.emit(); }
   /** Back to first-time setup, with nothing of the hotel left on this TV. */
   private unset(secret = bytes(32)) {
-    this.saved = { secret }; this.keep(); this.n = 1; this.rev = 0; this.trusted = false;
+    this.saved = { secret }; this.keep(); device()?.stay(''); this.n = 1; this.rev = 0; this.trusted = false;
     this.live = { ...sampleContent(), hotel: '', rooms: { 1: { label: '', guest: '', until: '', message: '', scene: '', lang: 'en', occasion: '' } } };
     this.desk = { requests: [], notes: [] }; this.tvs = { 1: this.blank() }; this.signals.listen([]); void forgetPhotos();
   }
@@ -69,7 +70,7 @@ export class TvStore extends Store {
     if (this.writing) { this.again = true; return; } // the guest pressed something meanwhile, so this answer is already old
     const { n, ...room } = x.room, next = { ...(x.design || this.live), rev: x.rev, rooms: { [n]: room } } as Content; if (!validContent(next)) return;
     const tv: Tv = first ? { ...this.blank(), paired: true, fresh: true } : { ...this.box, prefs: x.prefs };
-    this.n = n; this.live = next; this.rev = x.rev; this.stay = room.stay; this.tvs = { [n]: tv }; this.okAt = Date.now(); this.trusted = true;
+    this.n = n; this.live = next; this.rev = x.rev; this.stay = room.stay; device()?.stay(`${n}:${room.stay}`); this.tvs = { [n]: tv }; this.okAt = Date.now(); this.trusted = true;
     this.desk = { requests: x.requests.map(r => ({ ...r, room: n })), notes: x.notes.map(o => ({ ...o, room: n })) };
     this.saved = { secret: this.saved.secret, n, content: { ...next, rooms: { [n]: nobody(room) } } }; this.keep(); // the guest's name is never written to the TV's storage
     this.signals.listen([x.channel, x.hotelChannel]); this.emit(); this.renew();

@@ -33,6 +33,7 @@ Every push to the default branch is checked and published to GitHub Pages by `.g
 - `src/admin` edits a draft. Publishing copies the draft to what the TVs show. It opens on the front desk. `Guide.tsx` is the guided setup, and `src/data/ready.ts` holds the ready-made pages.
 - `src/data/base.ts` is the demo's state, kept in the browser. `src/server/staff.ts` and `src/server/tv.ts` replace it for real hotels.
 - `src/server/api.ts` is the only file that talks to the server.
+- `android` is the app that opens `#tv` on a Google TV box and locks it. See its own README.
 - `tools/scenes` renders the landscapes from a shader, so there are no image licences.
 
 ## The server
@@ -67,7 +68,7 @@ npm run test:server && npm run e2e:server
 - **Move the server to a paid plan.** The free one has no backups and pauses when unused.
 - **Connect an e-mail service** in the server (Authentication, Emails, SMTP). Without one, it only sends to the project's own team, twice an hour. Then paste `supabase/templates/recovery.html` as the **Reset password** template: its link can't be used up by an e-mail scanner that opens it first. Turn **Confirm email** back on, and set the shortest password to 10.
 - **Agree the privacy terms** with the hotel and with the server's provider.
-- **Lock the TV.** A browser can't do that. It takes each brand's hotel mode or a small wrapper app.
+- **Lock the TV.** A browser can't do that. `android` has an app for Google TV boxes that does. Each model has to be tried first.
 
 ## Moving the site
 

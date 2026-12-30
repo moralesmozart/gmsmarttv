@@ -43,7 +43,9 @@ test('the hotel edits, publishes, and only then the TV changes', async ({ page, 
 });
 
 test('a new TV is set up with its code', async ({ page, context }) => {
-  await page.goto('#room-3'); await press(page, 'Enter', 'ArrowDown', 'Enter'); await expect(page.locator('.telly .code b')).toHaveCount(6);
+  await page.goto('#room-3'); await expect(page.locator('.telly .sbody h2')).toHaveText('Set up this TV'); await page.waitForTimeout(300); // the keys work a moment after the screen shows
+  await press(page, 'Enter'); await expect(page.locator('.telly .sbody h2')).toHaveText('Choose a network');
+  await press(page, 'ArrowDown', 'Enter'); await expect(page.locator('.telly .code b')).toHaveCount(6);
   const admin = await context.newPage(); await admin.goto('#admin'); await admin.getByRole('button', { name: 'Set up', exact: true }).click();
   await admin.locator('#paircode').fill('AAA111'); await admin.getByRole('button', { name: 'Pair TV' }).click(); await expect(admin.locator('.err')).toContainText('isn’t the code');
   await admin.locator('#paircode').fill('h7k 4qx'); await admin.getByRole('button', { name: 'Pair TV' }).click(); await expect(admin.locator('.dlg h2')).toContainText('is paired');

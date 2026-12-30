@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">GM smart hotel</string>
+    <color name="night">#1d1c42</color>
+    <style name="Tv" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:colorAccent">#ffb27a</item>
+    </style>
+</resources>

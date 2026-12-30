@@ -11,7 +11,7 @@ const OLD = 'correct horse 9', NEW = 'another horse 9';
 async function owner(p: Page) {
   const s = randomUUID().replace(/-/g, ''), email = `lost-${s.slice(0, 8)}@example.com`; sql(`insert into tvapp.invites (hash, role) values (tvapp.hash('${s}'), 'owner')`);
   await p.goto('#join-' + s); await p.locator('#name').fill('Leo'); await p.locator('#email').fill(email); await p.locator('#password').fill(OLD); await p.getByRole('button', { name: 'Create my account' }).click();
-  await p.locator('#group').fill('G'); await p.locator('#newhotel').fill('Casa Lume'); await p.getByRole('button', { name: 'Create it' }).click(); await expect(p.locator('.preview')).toBeVisible(); return email;
+  await p.locator('#group').fill('G'); await p.locator('#newhotel').fill('Casa Lume'); await p.getByRole('button', { name: 'Create it' }).click(); await p.getByRole('button', { name: 'Finish later' }).click(); await expect(p.locator('.tabs')).toBeVisible(); return email;
 }
 async function askFor(p: Page, email: string) {
   await p.goto('#hotel'); await p.locator('#email').fill(email); await p.getByRole('link', { name: 'Forgot your password?' }).click(); await expect(p.locator('#email')).toHaveValue(email);
@@ -57,7 +57,7 @@ test('the page never tells who has an account, and a link alone signs nobody in'
 test('a paired TV that moves to the new address stays paired', async ({ browser }) => {
   const admin = await device(browser, { width: 1280, height: 860 }), tv = await device(browser, { width: 1920, height: 1080 }); await owner(admin);
   await tv.goto('#tv'); await expect(tv.locator('.real .stage')).toHaveClass(/open/); await tv.keyboard.press('Enter'); await expect(tv.locator('.code b').first()).not.toHaveText('·'); const code = (await tv.locator('.code b').allTextContents()).join('');
-  await admin.locator('.tabs').getByRole('button', { name: 'Rooms' }).click(); await admin.getByRole('button', { name: 'Set up this TV' }).click(); await admin.locator('#paircode').fill(code); await admin.getByRole('button', { name: 'Pair TV' }).click(); await expect(admin.locator('.dlg h2')).toContainText('is paired');
+  await admin.locator('.tabs').getByRole('button', { name: 'Hotel' }).click(); const row = admin.locator('#row-tv1 .fhead'); await expect(row).toBeVisible(); if (await row.getAttribute('aria-expanded') === 'false') await row.click(); await admin.getByRole('button', { name: 'Set up this TV' }).click(); await admin.locator('#paircode').fill(code); await admin.getByRole('button', { name: 'Pair TV' }).click(); await expect(admin.locator('.dlg h2')).toContainText('is paired');
   await expect(tv.locator('.real .stage')).toHaveClass(/at-home/, { timeout: 12000 }); const { secret } = JSON.parse(await tv.evaluate(() => localStorage.getItem('hotel-tv/server/tv')!));
   // the same TV at an address it has never been to
   const moved = await device(browser, { width: 1920, height: 1080 }); await moved.goto('#tv-from-' + secret); await expect(moved.locator('.real .stage')).toHaveClass(/at-home/, { timeout: 12000 }); await expect(moved.locator('.real .name h2')).toHaveAttribute('aria-label', 'Casa Lume');

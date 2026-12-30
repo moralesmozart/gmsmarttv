@@ -49,6 +49,8 @@ sh am start -n $id/.MainActivity >/dev/null; sleep 3; shot 10-open; key 23; slee
 name="the staff locks it again"; is locked
 menu; key 20 23 23 23 23; key 20 20 23 23; sleep 2; shot 11-removed
 name="the lock can be removed for good"; ! sh dpm list-owners | grep -q $id; ok "$name" $?
+name="and the TV is back on its own home"; sleep 3; ! ours 1; ok "$name" $?
+sh am start -n $id/.MainActivity >/dev/null; sleep 8
 fi
 name="the site can move to a new address"; new=https://moralesmozart.github.io/gmsmarttv/; page "GMTV.moveTo('$new#tv-1')" >/dev/null; sleep 20; [[ $(page location.href) == $new* ]]; ok "$name" $?
 sh am force-stop $id; sh am start -n $id/.MainActivity >/dev/null; sleep 15

@@ -17,6 +17,8 @@ const en = {
   app1: 'On a real TV, {a} opens here.', app2: 'Home on the remote always comes back to {h}.', noApp: '{a} isn’t on this TV', noAppSub: 'Reception can help you with it.',
   scanWifi: 'Point your phone’s camera here to join', scanLink: 'Point your phone’s camera here to open it',
   birthday: 'Happy birthday,', celebration: 'Congratulations,', wake: 'Press any key', muted: 'Sound off', unmuted: 'Sound on',
+  back: 'Back', hotel: 'Hotel', openNow: 'Open now, until {t}', opens: 'Opens at {t}', opensTomorrow: 'Opens tomorrow at {t}', always: 'Open day and night', walk: '{m} min on foot',
+  book: 'to book', booked: 'Reception has your booking request', bookedSub: 'They will call your room to agree the time.', bSent: 'Request sent', bAccepted: 'Confirmed', bDone: 'Confirmed', bookNo: 'to cancel it',
   noLine: 'We couldn’t reach reception', noLineSub: 'Please call, or try again in a minute.',
 };
 export type Key = keyof typeof en;
@@ -33,6 +35,8 @@ const es: typeof en = {
   app1: 'En una TV real, {a} se abre aquí.', app2: 'El botón Inicio siempre vuelve a {h}.', noApp: '{a} no está en esta TV', noAppSub: 'Recepción puede ayudarte.',
   scanWifi: 'Apunta con la cámara del móvil para conectarte', scanLink: 'Apunta con la cámara del móvil para abrirlo',
   birthday: 'Feliz cumpleaños,', celebration: 'Enhorabuena,', wake: 'Pulsa cualquier tecla', muted: 'Sin sonido', unmuted: 'Con sonido',
+  back: 'Volver', hotel: 'Hotel', openNow: 'Abierto hasta las {t}', opens: 'Abre a las {t}', opensTomorrow: 'Abre mañana a las {t}', always: 'Abierto día y noche', walk: '{m} min a pie',
+  book: 'para reservar', booked: 'Recepción tiene tu petición', bookedSub: 'Te llamarán a la habitación para acordar la hora.', bSent: 'Petición enviada', bAccepted: 'Confirmado', bDone: 'Confirmado', bookNo: 'para cancelarla',
   noLine: 'No pudimos avisar a recepción', noLineSub: 'Llama o inténtalo en un minuto.',
 };
 const pt: typeof en = {
@@ -48,6 +52,8 @@ const pt: typeof en = {
   app1: 'Em uma TV real, {a} abre aqui.', app2: 'O botão Início sempre volta para {h}.', noApp: '{a} não está nesta TV', noAppSub: 'A recepção pode ajudar.',
   scanWifi: 'Aponte a câmera do celular para conectar', scanLink: 'Aponte a câmera do celular para abrir',
   birthday: 'Feliz aniversário,', celebration: 'Parabéns,', wake: 'Aperte qualquer tecla', muted: 'Som desligado', unmuted: 'Som ligado',
+  back: 'Voltar', hotel: 'Hotel', openNow: 'Aberto até {t}', opens: 'Abre às {t}', opensTomorrow: 'Abre amanhã às {t}', always: 'Aberto dia e noite', walk: '{m} min a pé',
+  book: 'para reservar', booked: 'A recepção recebeu seu pedido', bookedSub: 'Vão ligar para o quarto e combinar a hora.', bSent: 'Pedido enviado', bAccepted: 'Confirmado', bDone: 'Confirmado', bookNo: 'para cancelar',
   noLine: 'Não conseguimos avisar a recepção', noLineSub: 'Ligue ou tente de novo em um minuto.',
 };
 const DICT = { en, es, pt };

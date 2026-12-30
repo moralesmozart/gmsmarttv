@@ -14,5 +14,6 @@ supabase/*
 android/build/
 android/.gradle/
 *.apk
+!public/tv.apk
 *.jks
 *.keystore

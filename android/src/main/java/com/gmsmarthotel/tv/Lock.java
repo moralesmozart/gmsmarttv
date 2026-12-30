@@ -50,7 +50,6 @@ final class Lock {
         dpm(c).clearPackagePersistentPreferredActivities(admin(c), c.getPackageName());
         for (String r : RULES) dpm(c).clearUserRestriction(admin(c), r);
         for (String p : LAUNCHERS) dpm(c).setApplicationHidden(admin(c), p, false);
-        takeHome(c, false); // last, so the TV is never without a home
     }
 
     private static PendingIntent alarm(Context c) { return PendingIntent.getBroadcast(c, 0, new Intent(c, Return.class), PendingIntent.FLAG_IMMUTABLE); }
@@ -62,5 +61,5 @@ final class Lock {
 
     /** Gives the TV back: from here on it is an ordinary TV with one more app. */
     @SuppressWarnings("deprecation") // Android keeps this for tests and has no other way to leave without erasing the TV
-    static void remove(Context c) { resume(c); lift(c); prefs(c).edit().remove("pin").commit(); dpm(c).clearDeviceOwnerApp(c.getPackageName()); }
+    static void remove(Context c) { resume(c); lift(c); prefs(c).edit().remove("pin").commit(); dpm(c).clearDeviceOwnerApp(c.getPackageName()); takeHome(c, false); /* last, because Android closes the screen that was opened as home */ }
 }

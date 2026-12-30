@@ -3,6 +3,7 @@ import { greetingKey, say, tr } from '../../src/data/i18n';
 import { sampleContent } from '../../src/data/sample';
 import { sceneAt } from '../../src/data/scenes';
 import { fromHM, isNight, isQuiet, noticesAt, toHM, within } from '../../src/data/time';
+import { same } from '../../src/data/base';
 import { accentVars } from '../../src/tv/accent';
 
 describe('hours', () => {
@@ -33,4 +34,8 @@ describe('languages', () => {
 });
 it('keeps the text on the button readable on any brand colour', () => {
   expect(accentVars('#ffd9a0')).toContain('--onplate:#1d1c42'); expect(accentVars('#1f6f6b')).toContain('--onplate:#fff'); expect(accentVars('red;x')).toContain('--plate:#fffaf4');
+});
+it('sees the same content in any order, and every real change', () => {
+  expect(same({ a: 1, b: [{ x: 1, y: 2 }] }, { b: [{ y: 2, x: 1 }], a: 1 })).toBe(true); expect(same({ a: undefined }, {})).toBe(true);
+  expect(same({ a: [1, 2] }, { a: [2, 1] })).toBe(false); expect(same({ a: [] }, { a: {} })).toBe(false); expect(same({ a: null }, { a: {} })).toBe(false); expect(same({ a: 1 }, { a: 1, b: 0 })).toBe(false);
 });

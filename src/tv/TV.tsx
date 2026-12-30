@@ -7,12 +7,14 @@ import { greetingKey, LANGS, say, tr, type Key } from '../data/i18n';
 import { photoUrl } from '../data/media';
 import { sceneOf } from '../data/scenes';
 import { fmtDate, fmtTime, isNight, isoDay, isQuiet, minuteOf, noticesAt, parseDay } from '../data/time';
+import { factsOf, pictureOf } from '../data/places';
 import type { Content, Desk, Prefs, Tv } from '../data/types';
 import { Icon } from '../ui/Icon';
 import { QrCode } from '../ui/Qr';
 import { accentVars } from './accent';
 import { Backdrop } from './Backdrop';
 import { remote, type RemoteKey } from './remote';
+import { lineOf, shotOf, Shots, statusOf, x24 } from './Place';
 import './tv.css';
 
 const LINE_Y = 648, TILE = 336, FIT = 5, ROW = 104, ROWS = 6, ROW_Y = 330;
@@ -98,11 +100,12 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
   const i = Math.max(0, Math.min(st.i, count - 1)), k = page ? Math.max(0, Math.min(st.k, page.items.length - 1)) : 0;
   const keep = useRef(page); if (page) keep.current = page;
   const pg = page || keep.current, item = pg?.items[Math.min(k, (pg.items.length || 1) - 1)];
+  const place = st.s === 'page' && pg?.kind === 'places', koffX = Math.max(0, k - FIT + 1);
   const optI = comfort ? 0 : i;
 
   const mine = desk?.requests.filter(q => q.room === n) || [];
   const reqOf = (id: string) => mine.find(q => q.item === pg?.id + '/' + id);
-  const req = pg?.kind === 'requests' && item ? reqOf(item.id) : undefined;
+  const req = pg && item && (pg.kind === 'requests' || (pg.kind === 'places' && item.book)) ? reqOf(item.id) : undefined;
   const unread = !setup && !finishing ? desk?.notes.filter(x => x.room === n && !x.read) || [] : [];
   const note = unread[unread.length - 1];
 
@@ -110,19 +113,22 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
   const off = Math.max(0, i - FIT + 1), koff = Math.max(0, k - ROWS + 1);
   const inSetup = setup || finishing;
   let sun = dock ? [110 + (i - off) * TILE + 160, LINE_Y] : [760, ROW_Y + (k - koff) * ROW + 46];
-  if (rest) sun = [110 + minute / 1440 * 1700, LINE_Y];
+  const line = pg?.kind === 'places' && item ? lineOf(pg, item, minute, s('hotel')) : null;
+  if (place) sun = [line?.sun ?? 270 + (k - koffX) * TILE, LINE_Y];
+  if (rest) sun = [x24(minute), LINE_Y];
   if (inSetup) sun = finishing ? [300 + fin * 440, LINE_Y] : tv.step === 'start' ? [250, LINE_Y] : tv.step === 'net' ? [net.busy ? 1500 : 250 + net.k * 620, LINE_Y] : [960, LINE_Y];
 
   // Sound
   const cue = (c: Cue, step = 0, x = sun[0]) => { if (live && soundOn) audio.cue(c, snd, step, (x - 960) / 1400); };
   const later = useRef(cue); later.current = cue;
   const greet = () => { if (soundOn) { audio.cue('wake', snd); audio.tune(snd.tune, snd.pack, 1); } };
+  const view = place && pictureOf(item?.pic)?.ambience || scene.ambience; // each place brings its own air
   useEffect(() => { if (live) audio.volume(snd.volume); }, [snd.volume, heard, live]);
   useEffect(() => {
     if (!live || !heard) return;
-    const bed = snd.ambience === 'scene' ? scene.ambience : snd.ambience;
+    const bed = snd.ambience === 'scene' ? view : snd.ambience;
     audio.ambience(on && tv.paired && !tv.fresh && soundOn && st.s !== 'app' && bed !== 'none' ? bed : null, snd.ambienceVolume);
-  }, [live, heard, on, tv.paired, tv.fresh, soundOn, st.s === 'app', snd.ambience, snd.ambienceVolume, scene.ambience, rest]);
+  }, [live, heard, on, tv.paired, tv.fresh, soundOn, st.s === 'app', snd.ambience, snd.ambienceVolume, view, rest]);
   useEffect(() => () => { if (live) audio.ambience(null, 0); }, [live]);
 
   // Power: always wakes on the welcome screen.
@@ -157,7 +163,8 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
     const before = seen.current; seen.current = Object.fromEntries(mine.map(q => [q.id, q.state]));
     if (!before || !on) return;
     const q = mine.find(x => before[x.id] && before[x.id] !== x.state);
-    if (q) { const it = content.pages.flatMap(p => p.items.map(t => ({ id: p.id + '/' + t.id, t }))).find(x => x.id === q.item); tell('check', it ? tr(it.t.title, L) : q.title, s(q.state as Key)); cue('message'); }
+    const booked = !!q && content.pages.some(p => p.kind === 'places' && q.item.startsWith(p.id + '/'));
+    if (q && !(booked && q.state === 'done')) { const it = content.pages.flatMap(p => p.items.map(t => ({ id: p.id + '/' + t.id, t }))).find(x => x.id === q.item); tell('check', it ? tr(it.t.title, L) : q.title, s(booked ? 'bAccepted' : q.state as Key)); cue('message'); }
   }, [mine.map(q => q.id + q.state).join()]);
   useEffect(() => { if (live && on && note) { const t = setTimeout(() => later.current('message'), 250); return () => clearTimeout(t); } }, [note?.id, on]);
 
@@ -173,6 +180,23 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
     if (which === 'night') act?.prefs({ night: prefs.night === undefined ? 'on' : prefs.night === 'on' ? 'off' : undefined });
     if (which === 'motion') { if (content.motion === 'still') return bump(0, 8); act?.prefs({ motion: prefs.motion === false }); }
     cue('toggle', 1);
+  };
+
+  // The light walks from the hotel to the place, and you hear it.
+  const steps = useRef<number[]>([]);
+  useEffect(() => { steps.current.forEach(clearTimeout); steps.current = []; if (!live || !place || !line?.walk || !moving) return; const n = Math.min(7, 2 + Math.round(line.walk / 6)); steps.current = Array.from({ length: n }, (_, x) => window.setTimeout(() => later.current('step', x), 260 + x * (1150 / n))); return () => steps.current.forEach(clearTimeout); }, [live, place, item?.id, line?.walk]);
+  // Pictures wait on the TV before anybody opens their page.
+  const shots = content.pages.filter(p => p.kind === 'places' && options.some(o => o.page === p.id)).flatMap(p => p.items.map(shotOf)).filter(Boolean).join('\n');
+  useEffect(() => { if (!live || !on || inSetup || !shots) return; const t = setTimeout(() => shots.split('\n').forEach(x => { new Image().src = x; }), 4000); return () => clearTimeout(t); }, [live, on, inSetup, shots]);
+  const dir = useRef(0), covered = useRef(false);
+  /** Asks reception, or takes it back. */
+  const askFor = (title: string, sent?: () => void) => {
+    if (!page || !item) return;
+    if (req?.state === 'accepted') return bump(8, 0);
+    beat();
+    if (req?.state === 'sent') { act?.cancel(req.id); return cue('back'); }
+    const ok = act?.request(page.id + '/' + item.id, title); cue('sent');
+    if (ok) void ok.then(x => { if (x) sent?.(); else tell('bell', s('noLine'), s('noLineSub')); }); else sent?.();
   };
 
   const press = (key: RemoteKey) => {
@@ -205,7 +229,7 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
       cue('move', x, 270 + (x - off) * TILE); return setV({ ...st, i: x });
     }
     if (home) {
-      if (key === 'ok' && options[i]) { beat(); cue('open', i); setV({ s: 'page', i, k: 0, page: options[i].page }); }
+      if (key === 'ok' && options[i]) { dir.current = 0; beat(); cue('open', i); setV({ s: 'page', i, k: 0, page: options[i].page }); }
       if (key === 'up') { cue('open', 1); setV({ ...st, s: 'comfort', i: 0, k: i }); }
       if (key === 'down') bump(0, 10);
       if (key === 'back') { cue('sleep'); setRest(true); }
@@ -213,18 +237,18 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
       if (key === 'ok') change(COMFORT[i]);
       if (key === 'down' || key === 'back') { cue('back'); setV({ ...HOME, i: st.k }); }
       if (key === 'up') bump(0, -10);
+    } else if (place && page) {
+      if (key === 'left' || key === 'right') { const d = key === 'left' ? -1 : 1, x = k + d; if (x < 0 || x >= page.items.length) return bump(14 * d, 0); dir.current = d; cue('move', x, 270 + (x - koffX) * TILE); return setV({ ...st, k: x }); }
+      if (key === 'up' || key === 'down') bump(0, key === 'up' ? -10 : 10);
+      if (key === 'back') { cue('back'); setV({ ...st, s: 'home' }); }
+      if (key === 'ok') { if (item?.book) askFor('Book: ' + item.title.en, () => tell('bell', s('booked'), s('bookedSub'))); else bump(0, 8); }
     } else if (st.s === 'page' && page) {
       if (key === 'up') { if (k > 0) { cue('move', k - 1); setV({ ...st, k: k - 1 }); } else bump(0, -10); }
       if (key === 'down') { if (k < page.items.length - 1) { cue('move', k + 1); setV({ ...st, k: k + 1 }); } else bump(0, 10); }
       if (key === 'back' || key === 'left') { cue('back'); setV({ ...st, s: 'home' }); }
       if (key === 'ok' && item) {
         if (page.kind === 'apps') { beat(); cue('open', k); setV({ ...st, s: 'app' }); }
-        else if (page.kind === 'requests') {
-          if (req?.state === 'accepted') return bump(8, 0);
-          beat();
-          if (req?.state === 'sent') { act?.cancel(req.id); cue('back'); }
-          else { act?.request(page.id + '/' + item.id, item.title.en)?.then(ok => { if (!ok) tell('bell', s('noLine'), s('noLineSub')); }); cue('sent'); }
-        }
+        else if (page.kind === 'requests') askFor(item.title.en);
       }
     } else if (key === 'back') { cue('back'); setV({ ...st, s: 'page' }); }
   };
@@ -244,7 +268,7 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
   const greetId = r.guest && r.occasion ? 'occasion' + n : 'greeting';
   const name = r.guest || content.hotel, message = r.message || tr(content.message, L), logo = content.logo && photoUrl(content.logo);
   const val = item ? tr(item.value, L) : '', head = item ? tr(item.title, L) : '';
-  const cls = ['stage', mode, dark ? 'shut' : 'open', inSetup ? 'in-setup' : 'at-' + st.s, dock ? 'on-dock' : '', setup && tv.step === 'code' ? 'waiting' : '', resting ? 'resting' : '', night && !inSetup ? 'nightly' : '', 'm-' + content.motion].join(' ');
+  const cls = ['stage', mode, dark ? 'shut' : 'open', inSetup ? 'in-setup' : 'at-' + (place ? 'place' : st.s), place && line?.walk ? 'walking' : '', dock ? 'on-dock' : '', setup && tv.step === 'code' ? 'waiting' : '', resting ? 'resting' : '', night && !inSetup ? 'nightly' : '', 'm-' + content.motion].join(' ');
   const values: Record<string, [string, string, string]> = {
     sound: [soundOn ? 'sound' : 'mute', soundOn ? s('on') : s('off'), !snd.on ? s('hotelOff') : quiet ? s('quietHint') : s('soundHint')],
     language: ['globe', LANGS.find(l => l[0] === L)![1], s('langHint')],
@@ -252,11 +276,14 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
     motion: ['waves', moving ? s('on') : s('off'), content.motion === 'still' ? s('hotelOff') : s('motionHint')],
   };
   const order = ['sent', 'accepted', 'done'];
-  const sky = !dock ? `transform:translate3d(-60px,${-k * 7}px,0) scale(1.16)` : resting ? 'transform:scale(1.0)' : comfort ? `transform:translate3d(${(2 - i) * 13}px,26px,0) scale(1.09)` : `transform:translate3d(${(2 - i) * 13}px,0,0) scale(1.05)`;
+  const shot = pg?.kind === 'places' ? shotOf(item) : ''; covered.current = place && !!shot && !resting;
+  const about = pg?.kind === 'places' && item ? statusOf(factsOf(item), minute, s, val) : null;
+  const sky = place ? `transform:translate3d(${(1 - k) * 16}px,0,0) scale(1.07)` : !dock ? `transform:translate3d(-60px,${-k * 7}px,0) scale(1.16)` : resting ? 'transform:scale(1.0)' : comfort ? `transform:translate3d(${(2 - i) * 13}px,26px,0) scale(1.09)` : `transform:translate3d(${(2 - i) * 13}px,0,0) scale(1.05)`;
 
   return <div class="tvbox" ref={box} lang={L}><div class={cls} style={`transform:scale(${scale});${accentVars(content.accent)}`}>
     <div class="view">
-      <div class="sky" style={sky}><Backdrop scene={scene} living={mode !== 'still' && moving && on && !inSetup} /></div>
+      <div class="sky" style={sky}><Backdrop scene={scene} living={mode !== 'still' && moving && on && !inSetup} held={() => covered.current} /></div>
+      {mode !== 'still' ? <Shots src={shot} dir={dir.current} on={place && !resting} /> : null}
       <div class="veil" /><div class="veil2" />
 
       <div class="home" aria-hidden={!home}>
@@ -288,7 +315,7 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
             <Icon n={ic} /><em>{s(c)}</em><b key={value} class="swap">{value}</b><span>{hint}</span></div>; })}
         </div></div> : null}
 
-      <div class="page" aria-hidden={st.s !== 'page'}>{pg ? <>
+      <div class="page" aria-hidden={st.s !== 'page' || place}>{pg && pg.kind !== 'places' ? <>
         <div class="ptitle" onClick={click('ptitle')}><h2>{tr(pg.title, L)}</h2><p>{tr(pg.intro, L)}</p></div>
         <div class="rows"><div class="slide" style={`transform:translate3d(0,${-koff * ROW}px,0)`}>
           {pg.items.length ? <div class="glide" style={`transform:translate3d(0,${k * ROW}px,0)`}><div class="plate" ref={st.s === 'page' ? plate : null} /></div> : null}
@@ -304,6 +331,25 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
         </div> : <div class="detail"><p>{s('empty')}</p></div>}</> : null}
       </div>
 
+      <div class="place" aria-hidden={!place}>{pg?.kind === 'places' ? <>
+        <div class="pcrumb" onClick={click('ptitle')}><b>{tr(pg.title, L)}</b><span>{tr(pg.intro, L)}</span></div>
+        <div class="clock"><b>{fmtTime(now)}</b><span>{fmtDate(now, L)}</span></div><div class="hint"><Icon n="back" w={2} />{s('back')}</div>
+        {item && about && line ? <>
+          <div class="about" key={item.id + L} onClick={click('item-' + item.id)}>
+            {about.text ? <div class={'state' + (about.open === undefined ? '' : about.open ? ' is-open' : ' is-shut')}>{about.text}</div> : null}
+            <h2 style={`font-size:${fit(head, [[14, 148], [19, 124], [28, 96]])}px`}>{head}</h2><p>{tr(item.text, L)}</p></div>
+          {item.qr ? <div class="pqr" key={'q' + item.id}><QrCode qr={item.qr} /><span>{s(item.qr.kind === 'wifi' ? 'scanWifi' : 'scanLink')}</span></div> : null}
+          <div class="day">{[0, 1, 2, 3].map(x => { const b = line.bars[x] || [sun[0], sun[0]]; return <i key={x} style={`transform:translate3d(${b[0]}px,0,0) scaleX(${(b[1] - b[0]) / 1700});opacity:${line.bars[x] ? 1 : 0}`} />; })}
+            {line.marks.map((x, y) => <u key={y} style={`transform:translate3d(${x}px,0,0)`} />)}
+            {line.labels.map(([x, t], y) => <em key={item.id + y} style={`left:${x}px`} class={x < 160 ? 'first' : x > 1760 ? 'last' : ''}>{t}</em>)}</div>
+        </> : <div class="about"><p>{s('empty')}</p></div>}
+        <div class="dock"><div class="slide" style={`transform:translate3d(${-koffX * TILE}px,0,0)`}>
+          {pg.items.length ? <div class="glide" style={`transform:translate3d(${k * TILE}px,0,0)`}><div class="plate" ref={place ? plate : null} /></div> : null}
+          {pg.items.map((t, x) => { const q = t.book ? reqOf(t.id) : undefined, me = x === k; return <div key={t.id} class={'opt' + (me ? ' on' : '') + (x < koffX ? ' gone' : '')} style={`left:${x * TILE}px`} onClick={click('item-' + t.id) || tap(me, { k: x }, x)} onMouseMove={hover(me, { k: x }, x)}>
+            <b>{tr(t.title, L)}</b>{q ? <span class="swap" key={q.state}><i class={'mark ' + q.state} />{s(q.state === 'sent' ? 'bSent' : 'bAccepted')}</span> : me && t.book ? <span class="swap" key="ask"><kbd>OK</kbd>{s('book')}</span> : <span key="v">{tr(t.value, L)}</span>}</div>; })}
+        </div></div></> : null}
+      </div>
+
       <div class="app" aria-hidden={st.s !== 'app'}><h2>{head}</h2><p>{s('app1', { a: head })}</p><p>{s('app2', { h: content.hotel })}</p></div>
 
       {inSetup ? <div class="setup">
@@ -311,13 +357,13 @@ export function TV({ content, n, tv, desk, mode = 'live', at, pointer, show, onE
           {['Paired with ' + content.hotel, 'Welcome screen downloaded', 'Set as this TV’s home screen'].map((t, x) => <div key={x} class={fin > x ? 'tick done' : 'tick'}><i><Icon n="check" w={2.4} /></i>{t}</div>)}</div></div>
         : tv.step === 'start' ? <div class="sbody" key="a"><h2>Set up this TV</h2><p>You do this once, and it takes about a minute. After that, the TV always starts on your hotel’s welcome screen.</p><div class="choices"><div class="choice on">Start</div></div></div>
         : tv.step === 'net' ? <div class="sbody" key="b"><h2>{net.busy ? 'Connecting' : 'Choose a network'}</h2><p>{net.busy ? `Checking the connection to ${NETS[net.k].t}.` : 'Use the arrows, then press OK.'}</p><div class="choices">{NETS.map((w, x) => <div key={x} class={'choice wide' + (x === net.k ? ' on' : '')}>{w.t}<small>{w.d}</small></div>)}</div></div>
-        : <div class="sbody" key="c"><h2>Pair with your hotel</h2><p>In the admin area, open Rooms, choose “Set up this TV” and type this code.</p><div class="code">{tv.code.split('').map((c, x) => <b key={x} style={`animation-delay:${x * 80}ms`}>{c}</b>)}</div></div>}
+        : <div class="sbody" key="c"><h2>Pair with your hotel</h2><p>In the admin area, open Hotel, press “Set up” next to this room and type this code.</p><div class="code">{tv.code.split('').map((c, x) => <b key={x} style={`animation-delay:${x * 80}ms`}>{c}</b>)}</div></div>}
       </div> : null}
 
       {resting ? <div class="restclock"><b>{fmtTime(now)}</b><span>{fmtDate(now, L)}</span>{notice ? <p>{tr(notice.text, L)}</p> : null}</div> : null}
     </div>
     <div class="shutter top" /><div class="shutter bot" />
-    <div class="line" style={inSetup || dock ? '' : 'transform:translate3d(-200px,-108px,0) rotate(-90deg)'}><i /></div>
+    <div class="line" style={inSetup || dock || place ? '' : 'transform:translate3d(-200px,-108px,0) rotate(-90deg)'}><i /></div>
     <div class="sun" style={`transform:translate3d(${sun[0]}px,${sun[1]}px,0)`}><i />{pulse ? <b key={pulse} /> : null}</div>
     {live && note ? <div class="note" key={note.id} role="alert"><div class="notein"><span>{s('from')}</span><p style={`font-size:${fit(note.text, [[50, 76], [100, 60], [999, 48]])}px`}>{note.text}</p><em class="do"><kbd>OK</kbd> {s('read')}</em></div></div> : null}
     <div class={'locked' + (toast ? ' in' : '')} role="status"><Icon n={toast?.icon || 'lock'} /><div><b>{toast?.title}</b><span>{toast?.sub}</span></div></div>

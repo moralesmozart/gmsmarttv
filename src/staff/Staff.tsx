@@ -2,10 +2,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Admin } from '../admin/Admin';
+import { ticket } from '../arrive';
 import { sceneAt } from '../data/scenes';
 import { go, staff, store, useStore } from '../data/store';
 import { minuteOf } from '../data/time';
-import { ask, askOpenly, session, signIn, signUp } from '../server/api';
+import { type ApiError, ask, askOpenly, forgot, reset, session, signIn, signUp } from '../server/api';
 import { hasServer, PRODUCT } from '../server/config';
 import { starter, type StaffStore } from '../server/staff';
 import { words } from '../server/words';
@@ -31,13 +32,33 @@ function Form({ go: act, yes, children }: { go: () => Promise<string | void>; ye
 }
 const Demo = () => <p class="alt">Only looking? <a href="#room-1">Try the demo hotel</a></p>;
 
+let typed = ''; // the e-mail travels between signing in and asking for a link
 function SignIn() {
-  const [email, setEmail] = useState(''), [pass, setPass] = useState('');
+  const [email, setEmail] = useState(typed), [pass, setPass] = useState('');
   return <Door><h1>Welcome back</h1><p class="lead">Sign in to look after your hotel’s TVs.</p>
     <Form yes="Sign in" go={async () => { await signIn(email, pass); await S().loadMe(); }}>
       <Input id="email" label="E-mail" type="email" value={email} onInput={setEmail} autocomplete="username" />
       <Input id="password" label="Password" type="password" value={pass} onInput={setPass} autocomplete="current-password" /></Form>
+    <p class="alt"><a href="#forgot" onClick={() => { typed = email; }}>Forgot your password?</a></p>
     <p class="alt">New here? Your manager sends you an invitation link.</p><Demo /></Door>;
+}
+
+function Forgot() {
+  const [email, setEmail] = useState(typed || session()?.email || ''), [sent, setSent] = useState(''), back = <p class="alt"><a href="#hotel">Back to sign in</a></p>;
+  if (sent) return <Door key="sent"><h1>Check your e-mail</h1><p class="lead" role="status">If <b>{sent}</b> has an account, we sent it a link to choose a new password. It works once, for one hour.</p><p class="lead">Can’t find it? Look in spam.</p><button type="button" class="btn wide" onClick={() => setSent('')}>Send it again</button>{back}</Door>;
+  return <Door key="ask"><h1>Forgot your password?</h1><p class="lead">We’ll e-mail you a link to choose a new one.</p>
+    <Form yes="Send me the link" go={async () => { await forgot(email); typed = email.trim(); setSent(typed); }}><Input id="email" label="E-mail" type="email" value={email} onInput={setEmail} autocomplete="username" /></Form>{back}</Door>;
+}
+
+function Reset({ code }: { code?: string }) {
+  const [pass, setPass] = useState(''), [ended, setEnded] = useState(!code && !ticket()), who = ticket()?.email;
+  if (ended) return <Door><h1>This link has ended</h1><p class="lead">Each link works once, for one hour. Ask for a new one and open the latest e-mail.</p><a class="btn main wide" href="#forgot">Send a new link</a><p class="alt"><a href="#hotel">Back to sign in</a></p></Door>;
+  return <Door><h1>Choose a new password</h1><p class="lead">{who ? <>For <b>{who}</b>. </> : null}Your other devices will be signed out.</p>
+    <Form yes="Save and sign in" go={async () => {
+      try { await reset(pass, code); } catch (e) { if ((e as ApiError).code === 'link_ended') { setEnded(true); return; } throw e; }
+      typed = ''; await S().loadMe(); go('hotel'); }}>
+      {who ? <input type="email" autocomplete="username" value={who} hidden readOnly /> : null}
+      <Input id="password" label="New password" type="password" value={pass} onInput={setPass} autocomplete="new-password" minLength={10} note="At least 10 characters" /></Form></Door>;
 }
 
 function Join({ code }: { code: string }) {
@@ -93,6 +114,8 @@ export function Staff() {
   const wrap = (x: ComponentChildren) => <>{x}<Dialogs /><div class={'toast' + (s.toast ? ' in' : '')} role="status">{s.toast?.text}</div></>;
   if (!hasServer) return wrap(<Door><h1>Almost there</h1><p class="lead">Sign-in for hotels isn’t open yet.</p><Demo /></Door>);
   if (join) return wrap(<Join code={join} />);
+  if (/^#forgot\b/.test(hash)) return wrap(<Forgot />);
+  if (/^#reset\b/.test(hash)) return wrap(<Reset code={/^#reset-([\w-]{10,})/.exec(hash)?.[1]} />);
   if (!S().signedIn) return wrap(<SignIn />);
   if (!me) return wrap(<Door>{S().problem ? <><h1>We can’t reach the server</h1><p class="lead">{S().problem}</p><button type="button" class="btn main wide" onClick={() => void S().loadMe()}>Try again</button></> : <p class="lead">Opening your hotels</p>}</Door>);
   const many = !only;

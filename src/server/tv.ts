@@ -13,7 +13,7 @@ const bytes = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)
 const uuid = () => { const h = bytes(16); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20)}`; };
 export const nobody = (r: Room): Room => ({ ...r, guest: '', message: '', until: '', occasion: '' });
 
-interface Saved { secret: string; n?: number; content?: Content }
+interface Saved { secret: string; moved?: boolean; n?: number; content?: Content }
 interface Synced { state: 'gone' | 'paired'; channel: string; hotelChannel: string; rev: number; design: Content | null; prefs: Prefs; room: Room & { n: number; stay: number }; requests: GuestRequest[]; notes: Note[] }
 
 export class TvStore extends Store {
@@ -27,7 +27,9 @@ export class TvStore extends Store {
     super();
     try { this.saved = JSON.parse(localStorage.getItem(SPOT) || device()?.kept() || 'null') || this.saved; } catch {}
     const c = this.saved.content;
-    if (this.saved.secret && this.saved.n && validContent(c)) { this.n = this.saved.n; this.live = c; this.rev = c.rev; this.tvs = { [this.n]: { ...this.blank(), paired: true } }; } else this.unset();
+    if (this.saved.secret && this.saved.n && validContent(c)) { this.n = this.saved.n; this.live = c; this.rev = c.rev; this.tvs = { [this.n]: { ...this.blank(), paired: true } }; }
+    else if (this.saved.secret && this.saved.moved) { this.unset(this.saved.secret); setTimeout(() => this.tv(1, { step: 'code' })); } // the site moved: ask with the same secret, and the server knows this TV
+    else this.unset();
     setSource({ get: id => askOpenly('tv_photo', { p_secret: this.saved.secret, p_id: id }) });
     addEventListener('online', () => void this.sync()); document.addEventListener('visibilitychange', () => { this.watch(); if (!document.hidden) void this.sync(); });
     setInterval(() => this.watch(), 5000);
@@ -40,8 +42,8 @@ export class TvStore extends Store {
   private keep() { const s = JSON.stringify(this.saved); device()?.keep(s); try { localStorage.setItem(SPOT, s); } catch {} }
   private set(p: Partial<Tv>) { this.tvs = { [this.n]: { ...this.box, ...p } }; this.emit(); }
   /** Back to first-time setup, with nothing of the hotel left on this TV. */
-  private unset() {
-    this.saved = { secret: bytes(32) }; this.keep(); device()?.stay(''); this.n = 1; this.rev = 0; this.trusted = false;
+  private unset(secret = bytes(32)) {
+    this.saved = { secret }; this.keep(); device()?.stay(''); this.n = 1; this.rev = 0; this.trusted = false;
     this.live = { ...sampleContent(), hotel: '', rooms: { 1: { label: '', guest: '', until: '', message: '', scene: '', lang: 'en', occasion: '' } } };
     this.desk = { requests: [], notes: [] }; this.tvs = { 1: this.blank() }; this.signals.listen([]); void forgetPhotos();
   }

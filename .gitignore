@@ -4,8 +4,11 @@ test-results
 playwright-report
 tools/scenes/out-*
 dist-server
+dist-old
 supabase/*
 !supabase/migrations
+!supabase/templates
+.wrangler
 
 # The TV app
 android/build/

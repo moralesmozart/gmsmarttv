@@ -28,7 +28,10 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx --yes supabase@3.8.0 init --yes
-      - run: npx --yes supabase@3.8.0 start -x studio,imgproxy,edge-runtime,logflare,vector,storage-api,postgres-meta,supavisor,mailpit
+      # E-mail links lead to the site under test, and the tests may send more than two an hour.
+      - run: |
+          sed -i 's#"site_url":.*#"site_url": "http://localhost:4174/",#; s#"email_sent":.*#"email_sent": 1000,#' supabase/config.jsonc
+      - run: npx --yes supabase@3.8.0 start -x studio,imgproxy,edge-runtime,logflare,vector,storage-api,postgres-meta,supavisor
       - run: echo "SERVER_KEY=$(npx --yes supabase@3.8.0 status -o json | jq -r .PUBLISHABLE_KEY)" >> "$GITHUB_ENV"
       - run: npm run test:server
       - run: npx playwright install --with-deps chromium

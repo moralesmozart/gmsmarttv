@@ -7,7 +7,7 @@ import { Store } from './base';
 
 export { validContent } from './base';
 export type Mode = 'demo' | 'staff' | 'tv';
-export const modeOf = (hash: string): Mode => /^#(hotel|join)\b/.test(hash) ? 'staff' : hash === '#tv' && hasServer ? 'tv' : 'demo';
+export const modeOf = (hash: string): Mode => /^#(hotel|join|forgot|reset)\b/.test(hash) ? 'staff' : hash === '#tv' && hasServer ? 'tv' : 'demo';
 export const mode = modeOf(location.hash);
 export const staff = mode === 'staff' ? new StaffStore() : null;
 export const realTv = mode === 'tv' ? new TvStore() : null;

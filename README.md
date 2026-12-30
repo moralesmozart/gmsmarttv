@@ -9,6 +9,7 @@ A welcome screen for hotel TVs, and the admin area that controls it. The hotel a
 | `#admin-setup` | The guided setup a new hotel starts with |
 | `#tv-1` to `#tv-3` | Only the simulated TV, full screen |
 | `#hotel` | A real hotel: sign in, then its own admin area |
+| `#forgot` | A forgotten password: sends a link by e-mail |
 | `#tv` | A real TV. It shows a code the first time, and its room after that |
 
 The first four are the demo. They need no account and never talk to the server.
@@ -42,9 +43,10 @@ It is a Supabase project. `supabase/migrations` holds all of it, and is safe to 
 - **People** are head office (every hotel of a group), hotel managers (one hotel) or front desk (guests and requests of one hotel). They join with an invitation link that works once.
 - **TVs** have no person to sign in. Each holds its own secret, sees only its own room, and loses access as soon as it is unpaired.
 - **Guests' details** are erased at check-out, and two days after the last day if nobody checks them out. They are never written to a TV's storage. A TV that loses the server for five minutes stops showing them.
+- **Forgotten passwords** are replaced through a link by e-mail, which works once, for one hour. Every other device is signed out.
 - **Live updates** are signals without content. Whoever hears one asks the server again. Screens also check by themselves.
 
-To set up a new project, turn off **Confirm email** under Authentication, run the migration in the SQL editor, then run this to get the owner's link:
+To set up a new project, turn off **Confirm email** under Authentication, write the site's address (with the last `/`) as **Site URL** under Authentication, URL Configuration, run the migration in the SQL editor, then run this to get the owner's link:
 
 ```
 select tvapp.first_link('https://your-site/');
@@ -53,18 +55,30 @@ select tvapp.first_link('https://your-site/');
 To test against a server on your computer (needs Docker and `psql`):
 
 ```
-npx supabase init && npx supabase start
+npx supabase init   # then, in supabase/config.jsonc: site_url "http://localhost:4174/", and email_sent 1000
+npx supabase start
 export SERVER_KEY=...   # the publishable key it prints
 npm run test:server && npm run e2e:server
 ```
 
 ## Before the first real hotel
 
-- **Move the site** off GitHub Pages, which isn't meant for paid services or for typing passwords.
+- **Move the site** off GitHub Pages, which isn't meant for paid services or for typing passwords. See below.
 - **Move the server to a paid plan.** The free one has no backups and pauses when unused.
-- **Connect an e-mail service**, so people can recover a forgotten password.
+- **Connect an e-mail service** in the server (Authentication, Emails, SMTP). Without one, it only sends to the project's own team, twice an hour. Then paste `supabase/templates/recovery.html` as the **Reset password** template: its link can't be used up by an e-mail scanner that opens it first. Turn **Confirm email** back on, and set the shortest password to 10.
 - **Agree the privacy terms** with the hotel and with the server's provider.
 - **Lock the TV.** A browser can't do that. It takes each brand's hotel mode or a small wrapper app.
+
+## Moving the site
+
+`wrangler.jsonc` and `public/_headers` are ready for Cloudflare, which serves the files and allows paid services on its free plan.
+
+1. In Cloudflare, make a Worker from this repository. Build command: `npm run build`. Deploy command: `npx wrangler deploy`. Give it the new address.
+2. Check that `icon.svg` opens at the new address.
+3. In the server, change **Site URL** to the new address.
+4. Write the new address in `HOME`, in `src/server/config.ts`, and publish. From then on the old address sends everybody to the same page on the new one. Open invitation links keep working. A paired TV moves when it next starts, or before dawn, and stays paired. People sign in once more.
+
+Keep GitHub Pages on for as long as a TV or a link may still use the old address.
 
 ## Credits
 

@@ -1,4 +1,5 @@
 // The only file that talks to the server. Small on purpose: real TVs run it too, on browsers from 2018.
+import { keepTicket, ticket } from '../arrive';
 import { KEY, URL_ } from './config';
 
 export class ApiError extends Error { constructor(public code: string) { super(code); } }
@@ -18,17 +19,18 @@ const keep = (s: Session | null) => {
 if (typeof addEventListener === 'function') addEventListener('storage', e => { if (e.key === SPOT || e.key === null) { const had = mine; mine = read(); if (had && mine?.email !== had.email) gone.forEach(f => f()); } });
 export const session = () => mine;
 
-async function post(path: string, body: unknown, token?: string): Promise<any> {
+async function post(path: string, body: unknown, token?: string, method = 'POST'): Promise<any> {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
   let r: Response, text = '';
   try {
-    r = await fetch(URL_ + path, { method: 'POST', signal: stop.signal, body: JSON.stringify(body), headers: { 'content-type': 'application/json', apikey: KEY, ...(token ? { authorization: 'Bearer ' + token } : {}) } });
+    r = await fetch(URL_ + path, { method, signal: stop.signal, body: JSON.stringify(body), headers: { 'content-type': 'application/json', apikey: KEY, ...(token ? { authorization: 'Bearer ' + token } : {}) } });
     text = await r.text();
   } catch { throw new ApiError('offline'); } finally { clearTimeout(t); }
   let data: any = null; try { data = text ? JSON.parse(text) : null; } catch {}
   if (r.ok) return data;
+  if (data?.error_code === 'over_email_send_rate_limit') throw new ApiError('mail_limit');
   if (r.status === 429) throw new ApiError('slow_down');
-  if (r.status >= 500) throw new ApiError('offline');
+  if (r.status >= 500) throw new ApiError(data?.error_code === 'unexpected_failure' ? 'unexpected_failure' : 'offline');
   if (r.status === 401) throw new ApiError('signed_out');
   throw new ApiError(data?.error_code || data?.message || data?.msg || 'unknown');
 }
@@ -56,6 +58,21 @@ export async function signUp(name: string, email: string, password: string) {
   if (!d?.access_token) return false; keep(toSession(d)); return true;
 }
 export async function signOut() { const t = mine?.access; keep(null); if (t) await post('/auth/v1/logout?scope=local', {}, t).catch(() => {}); }
+
+/** Sends a link for a new password. The answer is the same whether or not the e-mail has an account. */
+export async function forgot(email: string) {
+  try { await post('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email: email.trim() }); }
+  catch (e) { throw (e as ApiError).code === 'unexpected_failure' ? new ApiError('mail_failed') : e; }
+}
+/** Saves the new password and signs in. The server signs out every other device. `code` comes from the link in our own e-mail. */
+export async function reset(password: string, code?: string) {
+  const ended = (e: unknown) => { const c = (e as ApiError).code; if (['otp_expired', 'signed_out', 'bad_jwt', 'session_not_found', 'user_not_found'].includes(c)) { keepTicket(null); return new ApiError('link_ended'); } return e; };
+  try {
+    if (code && !ticket()) keepTicket(toSession(await post('/auth/v1/verify', { type: 'recovery', token_hash: code }))); // only now, so an e-mail scanner that opens the link can't use it up
+    const t = ticket(); if (!t) throw new ApiError('otp_expired');
+    await post('/auth/v1/user', { password }, t.access, 'PUT'); keepTicket(null); keep(null); keep(t);
+  } catch (e) { throw ended(e); }
+}
 
 /** Calls a server function as the signed-in person. */
 export async function ask<T = any>(fn: string, args: object = {}): Promise<T> {

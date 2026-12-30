@@ -1,0 +1,2 @@
+// The site's home on Cloudflare: only files, no code runs there. Its rules are in public/_headers.
+{ "name": "gm-smart-hotel", "compatibility_date": "2026-12-01", "assets": { "directory": "./dist" } }

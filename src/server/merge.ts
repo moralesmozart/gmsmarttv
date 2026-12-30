@@ -1,6 +1,6 @@
+import { same } from '../data/base';
 import type { Content, Room } from '../data/types';
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 export type Design = Omit<Content, 'rooms' | 'rev'>;
 export const designOf = (c: Content): Design => { const { rooms: _r, rev: _v, ...d } = c; return d; };
 

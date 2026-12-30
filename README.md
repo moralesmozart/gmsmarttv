@@ -6,12 +6,13 @@ A welcome screen for hotel TVs, and the admin area that controls it. The hotel a
 | --- | --- |
 | `#room-1` to `#room-3` | Simulated rooms, with a TV and a remote |
 | `#admin` | The hotel's admin area |
+| `#admin-setup` | The guided setup a new hotel starts with |
 | `#tv-1` to `#tv-3` | Only the simulated TV, full screen |
 | `#hotel` | A real hotel: sign in, then its own admin area |
 | `#forgot` | A forgotten password: sends a link by e-mail |
 | `#tv` | A real TV. It shows a code the first time, and its room after that |
 
-The first three are the demo. They need no account and never talk to the server.
+The first four are the demo. They need no account and never talk to the server.
 
 ## Run it
 
@@ -27,8 +28,9 @@ Every push to the default branch is checked and published to GitHub Pages by `.g
 
 - `src/tv` is the TV: a 1920×1080 stage driven by five keys. It avoids recent CSS, because hotel TVs keep their browser for years. The build targets Chrome 68 (LG webOS 5, Samsung Tizen 5.5).
 - `src/tv/living.ts` moves the water, clouds and lights of a still picture with one small shader. On a slow TV it lowers its own quality, then stops.
+- `src/tv/Place.tsx` shows a page with pictures: what is open now, and how far a place is. `src/data/places.ts` reads both from the few words a hotel writes, such as "07:00 to 10:30" or "8 min walk", so there are no extra settings. A page saved without pictures stays exactly as it was. The pictures are drawn by `tools/scenes` too.
 - `src/audio/engine.ts` makes every sound in code. There are no audio files.
-- `src/admin` edits a draft. Publishing copies the draft to what the TVs show.
+- `src/admin` edits a draft. Publishing copies the draft to what the TVs show. It opens on the front desk. `Guide.tsx` is the guided setup, and `src/data/ready.ts` holds the ready-made pages.
 - `src/data/base.ts` is the demo's state, kept in the browser. `src/server/staff.ts` and `src/server/tv.ts` replace it for real hotels.
 - `src/server/api.ts` is the only file that talks to the server.
 - `tools/scenes` renders the landscapes from a shader, so there are no image licences.

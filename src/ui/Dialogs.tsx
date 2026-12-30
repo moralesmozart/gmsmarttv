@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { go, store, useStore } from '../data/store';
 import { TV } from '../tv/TV';
+import { Icon } from './Icon';
 
 export function Dialogs() {
   const s = useStore(), d = s.dialog, ref = useRef<HTMLDialogElement>(null), [code, setCode] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -8,13 +9,14 @@ export function Dialogs() {
   const close = () => store.open(null);
   let body = null;
   if (d?.kind === 'confirm') body = <><h2>{d.title}</h2><p>{d.text}</p><div class="acts"><button type="button" class="btn" onClick={close}>Cancel</button><button type="button" class="btn main" onClick={() => { close(); d.act(); }}>{d.yes}</button></div></>;
+  if (d?.kind === 'pick') body = <><h2>{d.title}</h2><p>{d.text}</p><ul class="picks">{d.options.map(o => <li key={o.name}><button type="button" onClick={() => { close(); o.act(); }}><i><Icon n={o.icon} /></i><span><b>{o.name}</b><small>{o.note}</small></span></button></li>)}</ul><div class="acts"><button type="button" class="btn" onClick={close}>Cancel</button></div></>;
   if (d?.kind === 'help') body = s.connected ? <><h2>How it works</h2>
-    <ol>{s.level > 1 ? <><li><b>Add your rooms</b> under Rooms, then set up the TV in each one with the code it shows.</li><li><b>Design the screen</b> under Welcome, Look &amp; sound and Pages. The preview updates as you type, and Publish sends it to the TVs.</li></> : null}
-      <li><b>Welcome a guest.</b> Under Rooms, write their name and press Publish. The TV changes in a few seconds.</li><li><b>Answer requests</b> under Front desk. The guest sees your answer on the TV.</li><li><b>Check out.</b> It erases the guest’s name, message and requests from the TV and the hotel’s records.</li></ol>
+    <ol>{s.level > 1 ? <><li><b>Add your rooms</b> under Hotel, then set up the TV in each one with the code it shows.</li><li><b>Design the screen</b> under Welcome, Pages and Look &amp; sound. The preview updates as you type, and Publish sends it to the TVs.</li></> : null}
+      <li><b>Welcome a guest.</b> Under Front desk, press the room, write their name and press “Show on the TV”.</li><li><b>Answer requests</b> under Front desk. The guest sees your answer on the TV.</li><li><b>Check out.</b> It erases the guest’s name, message and requests from the TV and the hotel’s records.</li></ol>
     <div class="acts"><button type="button" class="btn main" onClick={close}>Got it</button></div></> : <><h2>How it works</h2>
     <ol><li><b>Be the guest.</b> Turn on a TV and use the remote. Press Up for sound, language and light.</li>
       <li><b>Ask for something.</b> Open “Ask for” on the TV. The request appears in Admin, under Front desk.</li>
-      <li><b>Be the hotel.</b> Change anything in Admin. The preview updates as you type, and Publish sends it to the TVs.</li>
+      <li><b>Be the hotel.</b> In Admin, press a room to welcome its guest. Change the design under Welcome, Pages and Look &amp; sound.</li>
       <li><b>Set up a TV.</b> Room 3 is brand new. Follow its steps, then type its code in Admin.</li></ol>
     <p>The hotel and its guests are made up. This demo is saved in this browser only, so other devices don’t see your changes.</p>
     <div class="acts"><button type="button" class="btn" onClick={() => store.open({ kind: 'confirm', title: 'Start over?', text: 'All your edits, pages, guests and requests go back to the sample hotel, and Room 3 is new again.', yes: 'Start over', act: () => { store.reset(); store.say('Back to the sample hotel'); } })}>Start over</button><button type="button" class="btn main" onClick={close}>Got it</button></div></>;

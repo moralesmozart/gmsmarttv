@@ -1,7 +1,7 @@
 // Every sound is made here, in code. There are no audio files, so nothing to license and nothing to download.
 import type { Ambience, Sound, SoundPack, Tune } from '../data/types';
 
-export type Cue = 'move' | 'edge' | 'open' | 'back' | 'lock' | 'sent' | 'message' | 'wake' | 'sleep' | 'toggle';
+export type Cue = 'move' | 'edge' | 'open' | 'back' | 'lock' | 'sent' | 'message' | 'wake' | 'sleep' | 'toggle' | 'step';
 type Bed = Exclude<Ambience, 'none' | 'scene'>;
 
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16]; // pentatonic: any two notes sound good together
@@ -78,12 +78,13 @@ class Engine {
   cue(c: Cue, s: Sound, step = 0, pan = 0) {
     if (!this.ready) return;
     const p = s.pack, n = hz(SCALE[Math.max(0, step) % SCALE.length] + 12);
-    if (!s.keys && (c === 'move' || c === 'edge' || c === 'open' || c === 'back' || c === 'toggle')) return;
+    if (!s.keys && (c === 'move' || c === 'edge' || c === 'open' || c === 'back' || c === 'toggle' || c === 'step')) return;
     if (c === 'move') this.note(p, n, 0, .3, .13, pan);
     if (c === 'edge') this.note('wood', hz(-12), 0, .22, .16, pan);
     if (c === 'open') { this.note(p, n, 0, .5, .13, pan); this.note(p, n * 1.5, .07, .9, .11, pan * .4); this.hush(0, .8, 300, 1500, .1); }
     if (c === 'back') { this.note(p, hz(14), 0, .4, .1); this.note(p, hz(7), .07, .6, .1); }
     if (c === 'toggle') this.note(p, hz(12 + (step ? 7 : 0)), 0, .4, .13);
+    if (c === 'step') { this.note('wood', hz(s.pack === 'wood' ? -7 : -2) * (step % 2 ? 1.06 : 1), 0, .12, .07, pan); this.hush(0, .09, 900, 1500, .05); }
     if (c === 'lock') { this.note('wood', hz(0), 0, .3, .22); this.note('wood', hz(-5), .12, .4, .22); }
     if (c === 'sent') [0, 7, 12, 16].forEach((k, i) => this.note(p, hz(k + 12), i * .09, .9, .1, (i - 1.5) * .3));
     if (c === 'message') { [[0, 9], [.18, 14], [.55, 9], [.73, 16]].forEach(([t, k]) => this.note(p === 'wood' ? 'glass' : p, hz(k), t, 1.5, .15)); }

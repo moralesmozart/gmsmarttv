@@ -46,6 +46,7 @@ jobs:
           img=$($bin/sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-${{ matrix.api }};google-tv;x86[^ ]*' | sort -u | head -1); echo "Using $img"
           (yes || true) | $bin/sdkmanager --install "$img" emulator platform-tools > /dev/null
           mkdir -p "$ANDROID_AVD_HOME"; echo no | $bin/avdmanager create avd -n tv -k "$img" -d tv_1080p
+          mkdir -p ~/.android; [ -f ~/.android/adbkey ] || "$ANDROID_HOME/platform-tools/adb" keygen ~/.android/adbkey # the TV trusts only the key that exists when it starts
           nohup "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
           sleep 10; kill -0 $! || { cat emulator.log; exit 1; }
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done' || { tail -40 emulator.log; exit 1; }

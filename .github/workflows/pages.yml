@@ -31,6 +31,7 @@ jobs:
       # E-mail links lead to the site under test, and the tests may send more than two an hour.
       - run: |
           sed -i 's#"site_url":.*#"site_url": "http://localhost:4174/",#; s#"email_sent":.*#"email_sent": 1000,#' supabase/config.jsonc
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54330 # or another program can be given one of the ports the server needs
       - run: npx --yes supabase@3.8.0 start -x studio,imgproxy,edge-runtime,logflare,vector,storage-api,postgres-meta,supavisor
       - run: echo "SERVER_KEY=$(npx --yes supabase@3.8.0 status -o json | jq -r .PUBLISHABLE_KEY)" >> "$GITHUB_ENV"
       - run: npm run test:server

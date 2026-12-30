@@ -51,7 +51,8 @@ jobs:
           sleep 10; kill -0 $! || { cat emulator.log; exit 1; }
           # asks again and again, because the connection drops while the TV starts
           for _ in $(seq 200); do [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && exit 0; sleep 2; done; tail -40 emulator.log; exit 1
-      - run: npm run preview > /dev/null 2>&1 & sleep 3; adb reverse tcp:4173 tcp:4173; android/setup.sh usb:emulator-5554 android/build/outputs/apk/debug/*.apk
+      - run: npm run preview > /dev/null 2>&1 & sleep 3; adb reverse tcp:4173 tcp:4173; android/test/ordinary.sh android/build/outputs/apk/debug/*.apk
+      - run: android/setup.sh usb:emulator-5554 android/build/outputs/apk/debug/*.apk
       - run: android/test/lock.sh android/build/outputs/apk/debug/*.apk
       - if: always()
         run: | # small pictures in the log, so that they can be read anywhere

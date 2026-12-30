@@ -12,7 +12,7 @@ import android.widget.TextView;
 
 /** The hotel team's way in: hold Back for 3 seconds, then the PIN. Everything works with the arrows and OK. */
 final class Staff extends LinearLayout {
-    interface Host { void openSettings(); void lockNow(); void removeLock(); void closed(); }
+    interface Host { void openSettings(); void lockNow(); void removeLock(); void leave(); void closed(); }
     private static final int TRIES = 5; private static final long WAIT = 5 * 60000;
     private final Host host; private final SharedPreferences prefs; private final TextView title, text, digits;
     private final int[] pin = new int[4]; private int at; private boolean asking, choosing, sure;
@@ -56,10 +56,11 @@ final class Staff extends LinearLayout {
     }
     void menu() {
         asking = choosing = sure = false; boolean owner = Lock.isOwner(getContext()), open = Lock.paused(getContext());
-        page(!owner ? "This TV isn’t locked" : open ? "This TV is open" : "This TV is locked", !owner ? "Finish the setup with a computer to lock it to the hotel’s screen." : open ? "It locks itself again 15 minutes after you opened it." : "Guests can only use the hotel’s screen and its apps.");
+        page(!owner ? "This TV isn’t locked" : open ? "This TV is open" : "This TV is locked", !owner ? "Here the hotel’s screen is an ordinary app. The Home button leaves it." : open ? "It locks itself again 15 minutes after you opened it." : "Guests can only use the hotel’s screen and its apps.");
         View first = button("Open the TV’s settings", owner && !open ? "Unlocks it for 15 minutes" : null, () -> host.openSettings());
         if (open && owner) first = button("Lock it now", null, () -> host.lockNow());
         if (owner) { button("Change the PIN", null, this::choose); button("Stop using this TV for the hotel", null, () -> { if (sure) host.removeLock(); else { sure = true; text.setText("This removes the lock and the PIN. Press OK again to confirm."); } }); }
+        else button("Close the app", null, () -> host.leave());
         button("Back to the welcome screen", null, () -> { if (open && owner) host.lockNow(); else close(); });
         first.requestFocus();
     }

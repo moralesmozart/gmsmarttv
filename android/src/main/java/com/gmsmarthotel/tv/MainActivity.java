@@ -67,6 +67,7 @@ public class MainActivity extends Activity implements Staff.Host {
     }
     @Override public void lockNow() { lock(); staff.close(); }
     @Override public void removeLock() { unpin(); Lock.remove(this); staff.menu(); }
+    @Override public void leave() { finishAndRemoveTask(); }
     @Override public void closed() { if (web != null) web.requestFocus(); }
     private void unpin() { try { stopLockTask(); } catch (RuntimeException e) { Log.w("HotelTv", "Wasn't locked", e); } }
 

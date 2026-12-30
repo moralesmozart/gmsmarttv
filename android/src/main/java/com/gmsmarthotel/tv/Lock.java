@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.os.UserManager;
 import java.util.Arrays;
 
@@ -35,15 +36,21 @@ final class Lock {
         String[] apps = Apps.packages(), all = Arrays.copyOf(apps, apps.length + 1); all[apps.length] = c.getPackageName();
         d.setLockTaskPackages(a, all);
         d.setLockTaskFeatures(a, DevicePolicyManager.LOCK_TASK_FEATURE_HOME);
+        takeHome(c, true);
         IntentFilter f = new IntentFilter(Intent.ACTION_MAIN); f.addCategory(Intent.CATEGORY_HOME); f.addCategory(Intent.CATEGORY_DEFAULT);
-        d.addPersistentPreferredActivity(a, f, new ComponentName(c, MainActivity.class));
+        d.addPersistentPreferredActivity(a, f, homeName(c));
         for (String r : RULES) d.addUserRestriction(a, r);
         for (String p : LAUNCHERS) d.setApplicationHidden(a, p, true);
+    }
+    private static ComponentName homeName(Context c) { return new ComponentName(c, "com.gmsmarthotel.tv.Home"); }
+    private static void takeHome(Context c, boolean on) {
+        c.getPackageManager().setComponentEnabledSetting(homeName(c), on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
     }
     private static void lift(Context c) {
         dpm(c).clearPackagePersistentPreferredActivities(admin(c), c.getPackageName());
         for (String r : RULES) dpm(c).clearUserRestriction(admin(c), r);
         for (String p : LAUNCHERS) dpm(c).setApplicationHidden(admin(c), p, false);
+        takeHome(c, false); // last, so the TV is never without a home
     }
 
     private static PendingIntent alarm(Context c) { return PendingIntent.getBroadcast(c, 0, new Intent(c, Return.class), PendingIntent.FLAG_IMMUTABLE); }
